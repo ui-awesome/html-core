@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.9.2 Under development
+## 0.9.2 December 11, 2026
 
 - fix: restore BSD-3-Clause detection without changing license terms.
 - perf: speed up block begin/end and rendering, default-template elements, `tag()` and config recipes; add Tally and PHPBench benchmarks.
@@ -58,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ci: add importNames configuration to `rector .php` setup.
 - ci: update configuration files and dependencies for improved consistency and performance.
 
-## 0.6.0 May 1, 2026
+## 0.6.0 May 01, 2026
 
 - chore: update the `ui-awesome/html-interop` requirement from `^0.2` to `^0.3`.
 - feat: add `BaseTag::loadDefault()` for class-level default configuration.
@@ -155,7 +155,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.1.0 March 30, 2024
 
-- feat: initial `ui-awesome/html-core` package structure.
-- docs: update block documentation.
-- chore: update `ui-awesome/html-attribute`, `ui-awesome/html-concern`, and `ui-awesome/html-helper` to `0.2`.
-- refactor: use `HasTagName` in abstract block element and block classes.
+- feat: initial development release.
