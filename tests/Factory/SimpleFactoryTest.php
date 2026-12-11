@@ -8,11 +8,17 @@ use Error;
 use LogicException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group, RequiresPhp};
 use PHPUnit\Framework\TestCase;
+use ReflectionException;
+use Throwable;
 use UIAwesome\Html\Core\Base\BaseTag;
+use UIAwesome\Html\Core\Element\BaseBlock;
 use UIAwesome\Html\Core\Exception\{ConfigException, Message};
 use UIAwesome\Html\Core\Factory\SimpleFactory;
 use UIAwesome\Html\Core\Tests\Provider\SimpleFactoryProvider;
-use UIAwesome\Html\Core\Tests\Support\Stub\TagInline;
+use UIAwesome\Html\Core\Tests\Support\Stub\{TagInline, ThrowingConstructorComponent};
+
+use function spl_autoload_register;
+use function spl_autoload_unregister;
 
 /**
  * Unit tests for the {@see SimpleFactory} class.
@@ -36,6 +42,66 @@ final class SimpleFactoryTest extends TestCase
         self::assertTrue(
             $tag->flag,
             'Property key must be applied as a property write.',
+        );
+    }
+
+    public function testCreateAutoloadsMissingClassOnce(): void
+    {
+        $missing = 'UIAwesome\Html\Core\Tests\Support\Stub\MissingComponent';
+        $calls = 0;
+        $message = '';
+
+        $autoloader = static function (string $class) use ($missing, &$calls): void {
+            if ($class === $missing) {
+                ++$calls;
+            }
+        };
+
+        spl_autoload_register($autoloader);
+
+        try {
+            /** @phpstan-ignore argument.type, argument.templateType */
+            SimpleFactory::create($missing);
+        } catch (ReflectionException $exception) {
+            $message = $exception->getMessage();
+        } finally {
+            spl_autoload_unregister($autoloader);
+        }
+
+        self::assertSame(
+            "Class \"{$missing}\" does not exist",
+            $message,
+            'Failed asserting that the missing class is reported by reflection.',
+        );
+        self::assertSame(
+            1,
+            $calls,
+            'Failed asserting that the missing class is autoloaded once.',
+        );
+    }
+
+    public function testCreateRunsThrowingConstructorOnce(): void
+    {
+        ThrowingConstructorComponent::$calls = 0;
+
+        $message = '';
+
+        try {
+            /** @phpstan-ignore argument.type, argument.templateType */
+            SimpleFactory::create(ThrowingConstructorComponent::class);
+        } catch (Throwable $error) {
+            $message = $error::class . ': ' . $error->getMessage();
+        }
+
+        self::assertSame(
+            'Error: Constructor failure.',
+            $message,
+            'Failed asserting that the constructor error is thrown unchanged.',
+        );
+        self::assertSame(
+            1,
+            ThrowingConstructorComponent::$calls,
+            'Failed asserting that the constructor runs once.',
         );
     }
 
@@ -328,6 +394,41 @@ final class SimpleFactoryTest extends TestCase
         SimpleFactory::configure($tag, ['fail' => []]);
     }
 
+    /**
+     * @phpstan-param class-string<Throwable> $throwable
+     */
+    #[DataProviderExternal(SimpleFactoryProvider::class, 'classesNotConcreteTags')]
+    public function testThrowForClassNotConcreteTag(string $class, string $throwable, string $message): void
+    {
+        $thrown = null;
+
+        try {
+            /** @phpstan-ignore argument.type, argument.templateType */
+            SimpleFactory::create($class);
+        } catch (Throwable $exception) {
+            $thrown = $exception;
+        }
+
+        self::assertNotNull(
+            $thrown,
+            'Failed asserting that the class is rejected.',
+        );
+        self::assertSame(
+            $throwable,
+            $thrown::class,
+            'Failed asserting that the exception class is unchanged.',
+        );
+        self::assertSame(
+            $message,
+            $thrown->getMessage(),
+            'Failed asserting that the exception message is unchanged.',
+        );
+        self::assertNull(
+            $thrown->getPrevious(),
+            'Failed asserting that no previous exception is attached.',
+        );
+    }
+
     public function testThrowLogicExceptionForInstantiateAbstractClass(): void
     {
         $this->expectException(LogicException::class);
@@ -336,5 +437,15 @@ final class SimpleFactoryTest extends TestCase
         );
 
         SimpleFactory::create(BaseTag::class);
+    }
+
+    public function testThrowLogicExceptionForInstantiateAbstractSubclass(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            Message::CANNOT_INSTANTIATE_ABSTRACT_CLASS->getMessage(BaseBlock::class),
+        );
+
+        SimpleFactory::create(BaseBlock::class);
     }
 }

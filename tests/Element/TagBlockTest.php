@@ -134,6 +134,38 @@ final class TagBlockTest extends TestCase
         $mainThreadProperty->setValue(null, null);
     }
 
+    public function testEndRemovesEmptyRenderingFramesAfterBalancedRender(): void
+    {
+        $renderingProperty = new ReflectionProperty(BaseBlock::class, 'rendering');
+        $mainThreadProperty = new ReflectionProperty(BaseBlock::class, 'mainThread');
+
+        $renderingProperty->setValue(null, null);
+        $mainThreadProperty->setValue(null, null);
+
+        TagBlock::tag()->begin();
+        TagBlock::end();
+
+        $rendering = $renderingProperty->getValue();
+        $mainThread = $mainThreadProperty->getValue();
+
+        self::assertInstanceOf(
+            WeakMap::class,
+            $rendering,
+            'Failed asserting that the closing frame storage is initialized.',
+        );
+        self::assertIsObject(
+            $mainThread,
+            'Failed asserting that the main execution context identifier is initialized.',
+        );
+        self::assertFalse(
+            $rendering->offsetExists($mainThread),
+            'Failed asserting that a balanced begin/end cycle removes the empty closing frames.',
+        );
+
+        $renderingProperty->setValue(null, null);
+        $mainThreadProperty->setValue(null, null);
+    }
+
     public function testMaintainsIndependentBeginEndStackForFiber(): void
     {
         $stackProperty = new ReflectionProperty(BaseBlock::class, 'stack');

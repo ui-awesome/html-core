@@ -53,8 +53,8 @@ Class defaults belong in `loadDefault()` or the arguments passed to `tag()`.
 property write rejected because it is `readonly`, has asymmetric visibility, or receives an incompatible typed value
 also throws `ConfigException`, with the original `Error` or `TypeError` available through `getPrevious()`.
 
-Catch `ConfigException` instead of the former `Error` or `TypeError`. Keys matching no method or property continue to
-be skipped.
+Catch `ConfigException` instead of the former `Error` or `TypeError`. Keys matching no method or property continue to be
+skipped.
 
 ## 0.6.0
 
@@ -69,8 +69,8 @@ Update overridden method signatures to remain compatible with those contracts.
 
 ### Block-only lifecycle
 
-`begin()` and `end()` moved from `BaseTag` to `BaseBlock`. Replace calls on inline, void, or input elements with a
-block element when begin/end rendering is required.
+`begin()` and `end()` moved from `BaseTag` to `BaseBlock`. Replace calls on inline, void, or input elements with a block
+element when begin/end rendering is required.
 
 ### Explicit element rendering
 

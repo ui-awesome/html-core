@@ -19,6 +19,11 @@ use UIAwesome\Html\Interop\{Inline, MetadataVoid, Voids};
 trait HasElementBuilder
 {
     /**
+     * Template used when none is set: the prefix, the tag and the suffix, each on its own line.
+     */
+    private const string DEFAULT_TEMPLATE = "{prefix}\n{tag}\n{suffix}";
+
+    /**
      * Builds element output from content and template tokens.
      *
      * @param string|Stringable $content Content to be rendered inside the tag. Void tags, such as `<input>`, render no
@@ -27,25 +32,37 @@ trait HasElementBuilder
      *
      * @return string Rendered HTML for the element.
      *
-     * @phpstan-param mixed[] $tokenValues
+     * @phpstan-param array<string, bool|float|int|string|Stringable|null> $tokenValues
      *
      * @phpstan-return string
      */
     protected function buildElement(string|Stringable $content = '', array $tokenValues = []): string
     {
-        $tokenTemplateValues = [
-            '{prefix}' => $this->renderTag($this->getPrefixTag(), $this->getPrefix(), $this->getPrefixAttributes()),
-            '{tag}' => $this->renderTag($this->getTag(), (string) $content, $this->getAttributes()),
-            '{suffix}' => $this->renderTag($this->getSuffixTag(), $this->getSuffix(), $this->getSuffixAttributes()),
-        ];
+        $prefix = $this->renderTag($this->getPrefixTag(), $this->getPrefix(), $this->getPrefixAttributes());
+        $tag = $this->renderTag($this->getTag(), (string) $content, $this->getAttributes());
+        $suffix = $this->renderTag($this->getSuffixTag(), $this->getSuffix(), $this->getSuffixAttributes());
 
         $template = $this->getTemplate();
 
         if ($template === '') {
-            $template = "{prefix}\n{tag}\n{suffix}";
+            $template = self::DEFAULT_TEMPLATE;
         }
 
-        return Template::render($template, [...$tokenTemplateValues, ...$tokenValues]);
+        if ($prefix === '' && $suffix === '' && $tokenValues === [] && $template === self::DEFAULT_TEMPLATE) {
+            // Equivalent mutant: the template drops the two empty lines and returns the tag unchanged.
+            // @infection-ignore ReturnRemoval
+            return $tag;
+        }
+
+        return Template::render(
+            $template,
+            [
+                '{prefix}' => $prefix,
+                '{tag}' => $tag,
+                '{suffix}' => $suffix,
+                ...$tokenValues,
+            ],
+        );
     }
 
     /**

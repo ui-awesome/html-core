@@ -19,7 +19,7 @@ final class TagInlineWithTokenValues extends BaseInline
     /**
      * Additional token values to pass to {@see BaseInline::buildElement()}
      *
-     * @phpstan-var mixed[]
+     * @phpstan-var array<string, string>
      */
     private array $tokenValues = [];
 
@@ -30,7 +30,7 @@ final class TagInlineWithTokenValues extends BaseInline
      *
      * @return static New instance with the updated `tokenValues` value.
      *
-     * @phpstan-param mixed[] $tokenValues
+     * @phpstan-param array<string, string> $tokenValues
      */
     public function tokenValues(array $tokenValues): static
     {

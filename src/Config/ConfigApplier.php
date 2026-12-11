@@ -39,7 +39,7 @@ final readonly class ConfigApplier implements ConfigApplierInterface
         ComponentContext $context,
         bool $strict = true,
     ): object {
-        foreach ($recipe->cookbook as $call) {
+        foreach ($recipe->cookbook->calls as $call) {
             $reflection = $this->getPublicInstanceMethod($component, $call->method);
 
             if ($reflection === null) {

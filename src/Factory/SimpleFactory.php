@@ -13,9 +13,11 @@ use ReflectionProperty;
 use UIAwesome\Html\Core\Base\BaseTag;
 use UIAwesome\Html\Core\Exception\{ConfigException, Message};
 
+use function class_exists;
 use function get_debug_type;
 use function is_array;
 use function is_string;
+use function is_subclass_of;
 use function method_exists;
 use function property_exists;
 
@@ -132,6 +134,19 @@ final class SimpleFactory
      */
     public static function create(string $class): BaseTag
     {
+        // A loaded subclass of BaseTag inherits its final, empty constructor, so direct instantiation fails only for an
+        // abstract class or an invalid property default. Other names keep the reflection path, which autoloads and
+        // calls a constructor once.
+        if (class_exists($class, false) && is_subclass_of($class, BaseTag::class)) {
+            try {
+                // Equivalent mutant: without this return, the reflection path creates an equal instance.
+                // @infection-ignore ReturnRemoval
+                return new $class();
+            } catch (Error) {
+                // The reflection path below reports the abstract class, or raises the same error again.
+            }
+        }
+
         $reflection = new ReflectionClass($class);
 
         if ($reflection->isAbstract()) {

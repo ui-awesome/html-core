@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.9.2 Under development
 
+- fix: restore BSD-3-Clause detection without changing license terms.
+- perf: speed up block begin/end and rendering, default-template elements, `tag()` and config recipes; add Tally and PHPBench benchmarks.
+
 ## 0.9.1 November 15, 2026
 
 - docs: add constructor documentation.

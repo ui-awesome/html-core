@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Core\Tests\Element;
 
+use BackedEnum;
 use PHPForge\Support\ReflectionHelper;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Stringable;
 use UIAwesome\Html\Attribute\Values\{
     Aria,
     ContentEditable,
@@ -18,8 +20,9 @@ use UIAwesome\Html\Attribute\Values\{
     Role,
     Translate,
 };
+use UIAwesome\Html\Core\Element\BaseInline;
 use UIAwesome\Html\Core\Tests\Support\Stub\{TagInline, TagInlineWithTokenValues};
-use UIAwesome\Html\Interop\{Block, Inline, Voids};
+use UIAwesome\Html\Interop\{Block, Inline, MetadataVoid, Voids};
 
 /**
  * Unit tests for the {@see TagInline} class.
@@ -189,6 +192,20 @@ final class TagInlineTest extends TestCase
         );
     }
 
+    public function testRenderWithCustomTemplateWithoutPrefixAndSuffix(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <p><span>content</span></p>
+            HTML,
+            TagInline::tag()
+                ->content('content')
+                ->template('<p>{tag}</p>')
+                ->render(),
+            'Failed asserting that the custom template is applied when prefix and suffix are empty.',
+        );
+    }
+
     public function testRenderWithCustomTokenValues(): void
     {
         self::assertSame(
@@ -202,6 +219,51 @@ final class TagInlineTest extends TestCase
                 ->tokenValues(['{custom}' => '<div class="custom-token">Custom content from token</div>'])
                 ->render(),
             'Failed asserting that element renders correctly with custom token values spread into template.',
+        );
+    }
+
+    public function testRenderWithCustomTokenValuesAndPrefixSuffixInCustomTemplate(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <b>S</b>|X|<i>P</i>|<span>content</span>
+            HTML,
+            TagInlineWithTokenValues::tag()
+                ->content('content')
+                ->prefix('P')
+                ->prefixTag(Inline::I)
+                ->suffix('S')
+                ->suffixTag(Inline::B)
+                ->template('{suffix}|{custom}|{prefix}|{tag}')
+                ->tokenValues(['{custom}' => 'X'])
+                ->render(),
+            'Failed asserting that prefix, suffix and custom token values are placed where the template sets them.',
+        );
+    }
+
+    public function testRenderWithCustomTokenValuesMissingFromDefaultTemplate(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <span>content</span>
+            HTML,
+            TagInlineWithTokenValues::tag()
+                ->content('content')
+                ->tokenValues(['{unused}' => 'unused'])
+                ->render(),
+            'Failed asserting that token values absent from the template do not change the output.',
+        );
+    }
+
+    public function testRenderWithCustomTokenValuesOverridingTagToken(): void
+    {
+        self::assertSame(
+            'overridden',
+            TagInlineWithTokenValues::tag()
+                ->content('content')
+                ->tokenValues(['{tag}' => 'overridden'])
+                ->render(),
+            "Failed asserting that a custom value for the '{tag}' token replaces the rendered tag.",
         );
     }
 
@@ -226,6 +288,20 @@ final class TagInlineTest extends TestCase
             HTML,
             TagInline::tag(['class' => 'default-class', 'title' => 'default-title'])->render(),
             'Failed asserting that default configuration values are applied correctly.',
+        );
+    }
+
+    public function testRenderWithDefaultTemplateSetExplicitly(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <span>content</span>
+            HTML,
+            TagInline::tag()
+                ->content('content')
+                ->template("{prefix}\n{tag}\n{suffix}")
+                ->render(),
+            'Failed asserting that the empty prefix and suffix lines are dropped.',
         );
     }
 
@@ -432,6 +508,22 @@ final class TagInlineTest extends TestCase
         );
     }
 
+    public function testRenderWithMetadataVoidPrefixTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <meta>
+            <span>content</span>
+            HTML,
+            TagInline::tag()
+                ->content('content')
+                ->prefix('ignored')
+                ->prefixTag(MetadataVoid::META)
+                ->render(),
+            'Failed asserting that a metadata void prefix tag renders without content or closing tag.',
+        );
+    }
+
     public function testRenderWithPrefixAndSuffix(): void
     {
         self::assertSame(
@@ -523,6 +615,36 @@ final class TagInlineTest extends TestCase
                 ->role(Role::BUTTON)
                 ->render(),
             "Failed asserting that element renders correctly with 'role' attribute using enum.",
+        );
+    }
+
+    public function testRenderWithStringableContent(): void
+    {
+        $tag = new class extends BaseInline {
+            protected function getTag(): BackedEnum
+            {
+                return Inline::SPAN;
+            }
+
+            protected function run(): string
+            {
+                return $this->buildElement(
+                    new class implements Stringable {
+                        public function __toString(): string
+                        {
+                            return 'stringable';
+                        }
+                    },
+                );
+            }
+        };
+
+        self::assertSame(
+            <<<HTML
+            <span>stringable</span>
+            HTML,
+            $tag::tag()->render(),
+            'Failed asserting that Stringable content is cast to a string inside the tag.',
         );
     }
 

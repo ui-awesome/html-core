@@ -7,9 +7,11 @@ Tool references:
 - [Composer Require Checker](https://github.com/maglnet/ComposerRequireChecker) for dependency definition checks.
 - [Easy Coding Standard (ECS)](https://github.com/easy-coding-standard/easy-coding-standard) for coding standards.
 - [Infection](https://infection.github.io/) for mutation testing.
+- [PHPBench](https://github.com/phpbench/phpbench) for wall-time benchmarks.
 - [PHPStan](https://phpstan.org/) for static analysis.
 - [PHPUnit](https://phpunit.de/) for unit tests.
 - [Rector](https://github.com/rectorphp/rector) for automated refactoring.
+- [Tally](https://github.com/phpstan/tally) for instruction-count benchmarks.
 
 ## Automated refactoring (Rector)
 
@@ -24,6 +26,79 @@ Preview the refactoring without modifying files.
 ```bash
 composer rector-check
 ```
+
+## Benchmarks (Tally and PHPBench)
+
+Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Its elements, theme and
+component factory live in `benchmarks/Support/Stub` and extend the base classes as consumer packages do. Each of its 40
+cases is a batch of calls to the public API, weighted towards the paths every rendered element goes through: creating
+elements through `tag()`, with class-level defaults and definition arrays, and through `SimpleFactory`, immutable setter
+chains of block, inline, input and void elements, rendering, begin/end rendering and nested children. The other cases
+cover templates and extra token values, the `Html` renderer, component contexts, recipes, strict and non-strict theme
+configuration, creation through the config factory, the lifecycle hooks with and without custom handlers, the exceptions
+callers can hit, a page of 1,000 elements of mixed shapes and two cases that nest 100 elements. Six cases isolate the
+paths around the shortcuts of the renderer and the factory: blocks without attributes, blocks rendered while another
+block is open, inline and input elements that need the template only for a custom template, a prefix or suffix, or extra
+token values, and `tag()` on an abstract class. Each case checks once, outside the measured code, that every call
+returns its exact expected output. The benchmarks call only the public API and the extension points of the base
+elements, so the benchmarks of a change also run on its base commit.
+
+PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
+string again would skip the check. `ComponentContext`, `Call` and `Recipe` perform this check on their names, so the
+cases that create contexts, calls or recipes from their inputs (the `config-*` cases and `page`) give every call its own
+copy of the strings. Tally makes the copy while counting is paused; PHPBench times it, which adds the same small cost to
+every run.
+
+Tally (`benchmarks/Tally`, `tally.php`) counts instructions, estimated cycles and memory under Valgrind, so its numbers
+do not depend on the load of the machine. It needs Linux on x86_64 or aarch64 with the `posix` extension.
+
+```bash
+composer tally
+```
+
+PHPBench (`benchmarks/PHPBench`, `phpbench.json`) measures wall time. Identical code can differ by several percent
+between runs, so its comparison only reveals large regressions.
+
+```bash
+composer phpbench
+```
+
+Both configurations enable OPcache in shared memory, disable JIT and turn off an OPcache file cache configured in the
+local `php.ini`, so local runs follow the same rules as CI. Results stay in the ignored `runtime/` directory.
+
+### Comparing a change with its base
+
+Store a baseline on the base commit, then switch to the change and compare. The PHPBench comparison fails with exit code
+2 when the mode time grows by more than 20 % or the peak memory by more than 10 %.
+
+```bash
+composer phpbench-baseline
+# Switch to the change.
+composer phpbench-compare
+```
+
+Tally compares counts with expected numbers written into the benchmarks. Keep the results of the base commit, write them
+as the expected numbers on the change, and count again; the run fails when a case does more work than the tolerance
+allows (2 % instructions, 5 % cycles but at least 2,000, 5 % memory).
+
+```bash
+composer tally-baseline
+# Switch to the change.
+vendor/bin/tally accept runtime/tally/baseline
+composer tally
+```
+
+`tally accept` adds `#[ExpectedFor]` attributes to the benchmark files. Discard those edits after comparing: the
+repository commits no expected numbers, because counts depend on the PHP build, its settings and the system libraries,
+and do not transfer from one machine to another.
+
+### Benchmarks in CI
+
+The `benchmark` workflow runs both suites on pushes and pull requests that change code or benchmark configuration,
+through the shared `tally.yml` and `phpbench.yml` workflows of
+[yii2-framework/actions](https://github.com/yii2-framework/actions). Each job measures the base commit, the first
+parent, and then the head commit on the same `ubuntu-24.04` runner with PHP 8.6, both with the benchmarks of the head
+commit. Tally fails the job on a regression; PHPBench publishes its comparison in the job summary and only warns.
 
 ## Coding standards (ECS)
 
@@ -79,46 +154,35 @@ composer tests
 
 ## Repository quality checks
 
-Make the CLI tools used by the shared PHP Forge quality workflow available on `PATH`: actionlint with ShellCheck,
-codespell, EditorConfig Checker, markdownlint-cli2, Prettier, and yamllint.
+CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
+[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow, with the configuration bundled in
+that workflow. The repository's formatting rules stay in `.editorconfig`.
 
-```bash
-composer quality
-```
-
-Each check also has its own script.
+Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
 
 ```bash
 composer actionlint
-composer codespell
-composer editorconfig-checker
-composer markdownlint
-composer prettier
-composer yamllint
 ```
-
-Linter configuration lives in `.github/linters`. Prettier uses its default configuration without repository-specific
-configuration or ignore files. CI uses the same configuration choices; tool versions can differ locally.
 
 ## Workflow security checks
 
-Make zizmor and Gitleaks available on `PATH`. Run both checks with the same pedantic persona and Gitleaks configuration
-used by CI.
+CI runs zizmor and Gitleaks through the shared security workflow. Gitleaks uses its default rules. The Gitleaks scan
+requires `GITLEAKS_LICENSE` in the workflow.
+
+Make zizmor available on `PATH` to audit the workflows locally with the same pedantic persona.
 
 ```bash
-composer security
+composer zizmor
 ```
 
-Each tool also has its own script. Zizmor uses GitHub API access for online audits;
-an explicit offline check is available.
+Zizmor needs GitHub API access for its online audits. Use the offline flag to run without API access.
 
 ```bash
 composer zizmor -- --offline
-composer gitleaks
 ```
 
-Report hosted CI execution and its PHP/OS matrix separately from local checks. Keep generated maintainer reports in
-ignored `internal/`.
+Report hosted CI execution and its PHP/OS matrix separately from these local commands. Keep generated maintainer reports
+in ignored `internal/`.
 
 ## Passing extra arguments
 
