@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace UIAwesome\Html\Core\Tests\Base;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use stdClass;
 use UIAwesome\Html\Core\Base\BaseTag;
 use UIAwesome\Html\Core\Config\{Call, ComponentContext, Config, Cookbook, Recipe};
+use UIAwesome\Html\Core\Element\BaseBlock;
 use UIAwesome\Html\Core\Exception\{ConfigException, Message};
 use UIAwesome\Html\Core\Html;
-use UIAwesome\Html\Core\Tests\Support\Stub\{ConfigApplier as ConfigApplierStub, TagBlock, Theme};
+use UIAwesome\Html\Core\Tests\Support\Stub\{
+    ConfigApplier as ConfigApplierStub,
+    TagBlock,
+    TagBlockWithDefaults,
+    Theme,
+};
 use UIAwesome\Html\Interop\Inline;
 use UIAwesome\Html\Mixin\HasAttributes;
 
@@ -119,6 +126,45 @@ final class BaseTagTest extends TestCase
         );
     }
 
+    public function testDefinesFinalConstructorWithoutParameters(): void
+    {
+        $constructor = new ReflectionMethod(BaseTag::class, '__construct');
+
+        self::assertTrue(
+            $constructor->isFinal(),
+            'Failed asserting that subclasses cannot replace the constructor.',
+        );
+        self::assertSame(
+            0,
+            $constructor->getNumberOfParameters(),
+            'Failed asserting that the constructor takes no parameters.',
+        );
+    }
+
+    public function testTagAppliesUserDefaultsAfterClassDefaults(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div class="default-class user">
+            </div>
+            HTML,
+            TagBlockWithDefaults::tag(['class' => 'user'])->render(),
+            'Failed asserting that the class-level defaults are applied first.',
+        );
+    }
+
+    public function testTagAppliesUserDefaultsInOrderAndSkipsEmptyOnes(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div class="default-class first second">
+            </div>
+            HTML,
+            TagBlockWithDefaults::tag(['class' => 'first'], [], ['class' => 'second'])->render(),
+            'Failed asserting that every non-empty definition array is applied in order.',
+        );
+    }
+
     public function testThrowConfigExceptionForIncompatibleCustomApplier(): void
     {
         $applier = new ConfigApplierStub();
@@ -141,5 +187,15 @@ final class BaseTagTest extends TestCase
             ),
             $context,
         );
+    }
+
+    public function testThrowLogicExceptionForAbstractClass(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            Message::CANNOT_INSTANTIATE_ABSTRACT_CLASS->getMessage(BaseBlock::class),
+        );
+
+        BaseBlock::tag();
     }
 }

@@ -155,6 +155,19 @@ final class TagInputTest extends TestCase
         );
     }
 
+    public function testRenderWithCustomTemplateWithoutPrefixAndSuffix(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div><input></div>
+            HTML,
+            TagInput::tag()
+                ->template('<div>{tag}</div>')
+                ->render(),
+            'Failed asserting that the custom template replaces the class-level default template.',
+        );
+    }
+
     public function testRenderWithCustomTokenValues(): void
     {
         self::assertSame(

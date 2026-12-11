@@ -2,21 +2,19 @@
 
 declare(strict_types=1);
 
-use PhpCsFixer\Fixer\Whitespace\{HeredocIndentationFixer, NoExtraBlankLinesFixer};
+use Symplify\EasyCodingStandard\Config\ECSConfig;
 
-/** @var \Symplify\EasyCodingStandard\Configuration\ECSConfigBuilder $builder */
-$builder = require __DIR__ . '/vendor/php-forge/coding-standard/src/ecs-83.php';
-
-return $builder
-    ->withPaths(
+return ECSConfig::configure()
+    ->withSets(
         [
-            __DIR__ . '/src',
-            __DIR__ . '/tests',
+            __DIR__ . '/vendor/php-forge/coding-standard/src/ecs-83.php',
         ],
     )
-    ->withSkip(
+    ->withPaths(
         [
-            HeredocIndentationFixer::class,
-            NoExtraBlankLinesFixer::class,
+            __DIR__ . '/benchmarks',
+            __DIR__ . '/src',
+            __DIR__ . '/tally.php',
+            __DIR__ . '/tests',
         ],
     );

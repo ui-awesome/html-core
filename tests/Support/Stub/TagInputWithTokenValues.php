@@ -19,7 +19,7 @@ final class TagInputWithTokenValues extends BaseInput
     /**
      * Additional token values to pass to {@see BaseInput::buildElement()}.
      *
-     * @phpstan-var mixed[]
+     * @phpstan-var array<string, string>
      */
     private array $tokenValues = [];
 
@@ -30,7 +30,7 @@ final class TagInputWithTokenValues extends BaseInput
      *
      * @return static New instance with the updated `tokenValues` value.
      *
-     * @phpstan-param mixed[] $tokenValues
+     * @phpstan-param array<string, string> $tokenValues
      */
     public function tokenValues(array $tokenValues): static
     {

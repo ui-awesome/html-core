@@ -362,6 +362,43 @@ final class BlockLifecycleTest extends TestCase
         );
     }
 
+    public function testParentClassEndDoesNotCloseSubclassOperation(): void
+    {
+        $subclass = new class extends BaseBlock {
+            protected function getTag(): Block
+            {
+                return Block::ARTICLE;
+            }
+        };
+
+        $opening = $subclass->begin();
+
+        $message = '';
+
+        try {
+            BaseBlock::end();
+        } catch (RuntimeException $exception) {
+            $message = $exception->getMessage();
+        }
+
+        $result = "{$opening}body" . $subclass::end();
+
+        self::assertSame(
+            Message::TAG_CLASS_MISMATCH_ON_END->getMessage($subclass::class, BaseBlock::class),
+            $message,
+            'Unexpected message for phase: parent class end',
+        );
+        self::assertSame(
+            <<<HTML
+            <article>
+            body
+            </article>
+            HTML,
+            $result,
+            'Unexpected result for parent class end',
+        );
+    }
+
     public function testReentrantEndPreservesOuterHookStateAndIndependentClones(): void
     {
         $tag = new class extends BaseBlock {

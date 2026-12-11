@@ -194,8 +194,8 @@ echo Div::tag()
 ```
 
 `BaseBlock` implements `ClearableContentInterface`. Use `$element->clearContent()` to obtain an empty-content clone
-without changing attributes or the original instance. Chain `->content($value)` to append encoded replacement text
-or `->html($trustedHtml)` to append trusted raw HTML. Calling `content('')` alone does not clear existing content.
+without changing attributes or the original instance. Chain `->content($value)` to append encoded replacement text or
+`->html($trustedHtml)` to append trusted raw HTML. Calling `content('')` alone does not clear existing content.
 
 #### Nested rendering with `begin()` / `end()`
 
@@ -475,10 +475,13 @@ echo Html::element(SvgTag::G, '...');
 
 ## Documentation
 
-For detailed configuration options and advanced usage.
+Practical guides for upgrading the package and running its development checks.
 
-- 🧪 [Testing Guide](https://github.com/ui-awesome/html-core/blob/main/docs/testing.md)
 - ⬆️ [Upgrade Guide](UPGRADE.md)
+- 🧪 [Testing Guide](https://github.com/ui-awesome/html-core/blob/main/docs/testing.md)
+
+The guides and the [API reference](https://yii2-framework.github.io/docs/extensions/html-core/reference/) generated from
+the PHPDoc in `src/` are published at <https://yii2-framework.github.io/docs/extensions/html-core/>.
 
 ## AI assistance
 
@@ -510,6 +513,11 @@ and the [changelog](CHANGELOG.md).
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ui-awesome/html-core/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/ui-awesome/html-core)
 [![Zizmor](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/security.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/security.yml)
+
+## Benchmarks
+
+[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
+[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
 
 ## Built with AI
 

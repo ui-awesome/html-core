@@ -40,6 +40,7 @@ use WeakMap;
 
 use function array_key_last;
 use function array_pop;
+use function count;
 use function in_array;
 
 /**
@@ -105,11 +106,13 @@ abstract class BaseBlock extends BaseTag implements AttributesInterface, BlockIn
     final public function begin(): string
     {
         $renderBegin = $this->runBegin();
-        $stack = self::getContextStack();
+        $key = self::getContextId();
+        $storage = self::$stack ??= new WeakMap();
+        $stack = $storage[$key] ?? [];
 
         $stack[] = $this;
 
-        self::getStackStorage()->offsetSet(self::getContextId(), $stack);
+        $storage[$key] = $stack;
 
         return $renderBegin;
     }
@@ -125,7 +128,8 @@ abstract class BaseBlock extends BaseTag implements AttributesInterface, BlockIn
     final public static function end(): string
     {
         $key = self::getContextId();
-        $stack = self::getContextStack();
+        $storage = self::$stack ??= new WeakMap();
+        $stack = $storage[$key] ?? [];
 
         if ($stack === []) {
             throw new LogicException(
@@ -149,9 +153,9 @@ abstract class BaseBlock extends BaseTag implements AttributesInterface, BlockIn
         array_pop($stack);
 
         if ($stack === []) {
-            self::getStackStorage()->offsetUnset($key);
+            unset($storage[$key]);
         } else {
-            self::getStackStorage()->offsetSet($key, $stack);
+            $storage[$key] = $stack;
         }
 
         $rendering = self::$rendering ??= new WeakMap();
@@ -179,8 +183,16 @@ abstract class BaseBlock extends BaseTag implements AttributesInterface, BlockIn
      */
     protected function isBeginExecuted(): bool
     {
-        return in_array($this, self::getContextStack(), true)
-            || in_array($this, self::$rendering[self::getContextId()] ?? [], true);
+        if (count(self::$stack ?? []) === 0 && count(self::$rendering ?? []) === 0) {
+            // Equivalent mutant: with no operation in any context, the lookups below return `false` as well.
+            // @infection-ignore ReturnRemoval
+            return false;
+        }
+
+        $key = self::getContextId();
+
+        return in_array($this, self::$stack[$key] ?? [], true)
+            || in_array($this, self::$rendering[$key] ?? [], true);
     }
 
     /**
@@ -215,28 +227,5 @@ abstract class BaseBlock extends BaseTag implements AttributesInterface, BlockIn
     private static function getContextId(): Fiber|stdClass
     {
         return Fiber::getCurrent() ?? self::$mainThread ??= new stdClass();
-    }
-
-    /**
-     * Returns the begin/end stack for the current execution context.
-     *
-     * @phpstan-return array<array-key, static>
-     */
-    private static function getContextStack(): array
-    {
-        $storage = self::getStackStorage();
-        $key = self::getContextId();
-
-        return $storage[$key] ?? [];
-    }
-
-    /**
-     * Returns initialized begin/end stack storage.
-     *
-     * @phpstan-return WeakMap<object, static[]>
-     */
-    private static function getStackStorage(): WeakMap
-    {
-        return self::$stack ??= new WeakMap();
     }
 }
