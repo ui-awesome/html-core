@@ -289,7 +289,7 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{BaseTag, Config, string|ComponentName, string|null, string|null, list<string>} $item */
+            /** @var array{BaseTag, Config, ComponentName|string, string|null, string|null, list<string>} $item */
             [$element, $config, $component, $variant, $size, $states] = $item;
 
             $results[] = $element
@@ -1859,7 +1859,7 @@ final class Corpus
         $results = [];
 
         foreach ($batch as $item) {
-            /** @var array{Config, string|ComponentName, string|null, string|null, list<string>} $item */
+            /** @var array{Config, ComponentName|string, string|null, string|null, list<string>} $item */
             [$config, $component, $variant, $size, $states] = $item;
 
             $created = $config->create(new ComponentContext($component, $variant, $size, states: $states));
