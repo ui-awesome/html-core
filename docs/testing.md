@@ -30,18 +30,18 @@ composer rector-check
 ## Benchmarks (Tally and PHPBench)
 
 Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Its elements, theme and
-component factory live in `benchmarks/Support/Stub` and extend the base classes as consumer packages do. Each of its 40
+component factory live in `benchmarks/Support/Stub` and extend the base classes as consumer packages do. Each of its 39
 cases is a batch of calls to the public API, weighted towards the paths every rendered element goes through: creating
 elements through `tag()`, with class-level defaults and definition arrays, and through `SimpleFactory`, immutable setter
 chains of block, inline, input and void elements, rendering, begin/end rendering and nested children. The other cases
 cover templates and extra token values, the `Html` renderer, component contexts, recipes, strict and non-strict theme
 configuration, creation through the config factory, the lifecycle hooks with and without custom handlers, the exceptions
-callers can hit, a page of 1,000 elements of mixed shapes and two cases that nest 100 elements. Six cases isolate the
-paths around the shortcuts of the renderer and the factory: blocks without attributes, blocks rendered while another
-block is open, inline and input elements that need the template only for a custom template, a prefix or suffix, or extra
-token values, and `tag()` on an abstract class. Each case checks once, outside the measured code, that every call
-returns its exact expected output. The benchmarks call only the public API and the extension points of the base
-elements, so the benchmarks of a change also run on its base commit.
+callers can hit, a page of 1,000 elements of mixed shapes and two cases that nest 100 elements. Five cases isolate the
+paths around the shortcuts of the renderer: blocks without attributes, blocks rendered while another block is open, and
+inline and input elements that need the template only for a custom template, a prefix or suffix, or extra token values.
+Each case checks once, outside the measured code, that every call returns its exact expected output. The benchmarks call
+only the public API and the extension points of the base elements, so the benchmarks of a change also run on its base
+commit.
 
 PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
 string again would skip the check. `ComponentContext`, `Call` and `Recipe` perform this check on their names, so the

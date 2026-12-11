@@ -35,7 +35,7 @@ use UIAwesome\Html\Core\Benchmarks\Support\Stub\{
     Ul,
 };
 use UIAwesome\Html\Core\Config\{Call, ComponentContext, Config, Cookbook, Recipe};
-use UIAwesome\Html\Core\Element\{BaseBlock, BaseInline, BaseInput, BaseVoid};
+use UIAwesome\Html\Core\Element\BaseBlock;
 use UIAwesome\Html\Core\Exception\ConfigException;
 use UIAwesome\Html\Core\Factory\SimpleFactory;
 use UIAwesome\Html\Core\Html;
@@ -116,7 +116,6 @@ final class Corpus
         'events-custom-hooks' => ['render', 50],
         'exception-config' => ['exception', 20],
         'exception-begin-end' => ['exception', 40],
-        'exception-abstract-tag' => ['exception', 40],
         'page' => ['page', 1],
         'nesting-deep-content' => ['nesting-deep-content', 2],
         'nesting-deep-begin-end' => ['begin-end-nested', 2],
@@ -2075,69 +2074,6 @@ final class Corpus
     }
 
     /**
-     * Pairs of `tag()` calls on the abstract base classes, which cannot be instantiated.
-     *
-     * @return list<array{mixed, mixed}>
-     */
-    private static function exceptionAbstractTag(): array
-    {
-        $message = "Cannot instantiate abstract class '%s' via 'tag()' method.";
-
-        return [
-            [
-                static fn(): mixed => BaseTag::tag(),
-                [
-                    LogicException::class,
-                    sprintf(
-                        $message,
-                        BaseTag::class,
-                    ),
-                ],
-            ],
-            [
-                static fn(): mixed => BaseBlock::tag(),
-                [
-                    LogicException::class,
-                    sprintf(
-                        $message,
-                        BaseBlock::class,
-                    ),
-                ],
-            ],
-            [
-                static fn(): mixed => BaseInline::tag(),
-                [
-                    LogicException::class,
-                    sprintf(
-                        $message,
-                        BaseInline::class,
-                    ),
-                ],
-            ],
-            [
-                static fn(): mixed => BaseInput::tag(['class' => 'form-control']),
-                [
-                    LogicException::class,
-                    sprintf(
-                        $message,
-                        BaseInput::class,
-                    ),
-                ],
-            ],
-            [
-                static fn(): mixed => BaseVoid::tag(),
-                [
-                    LogicException::class,
-                    sprintf(
-                        $message,
-                        BaseVoid::class,
-                    ),
-                ],
-            ],
-        ];
-    }
-
-    /**
      * Pairs of begin/end calls that throw: an `end()` without `begin()` and an `end()` of another class, which then
      * closes the open element so that the stack stays empty.
      *
@@ -3153,7 +3089,6 @@ final class Corpus
             'config-recipe' => self::configRecipe(),
             'events-custom-hooks' => self::eventsCustomHooks(),
             'events-default-hooks' => self::eventsDefaultHooks(),
-            'exception-abstract-tag' => self::exceptionAbstractTag(),
             'exception-begin-end' => self::exceptionBeginEnd(),
             'exception-config' => self::exceptionConfig(),
             'factory-create' => self::factoryCreate(),
