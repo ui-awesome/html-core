@@ -8,7 +8,9 @@ use ArgumentCountError;
 use InvalidArgumentException;
 use LogicException;
 use Override;
+use ReflectionClass;
 use ReflectionObject;
+use ReflectionProperty;
 use uiawesome\html\core\contracts\RenderableInterface;
 use uiawesome\html\core\event\{HasAfterRun, HasBeforeRun};
 use uiawesome\html\core\exception\Message;
@@ -19,6 +21,7 @@ use UnitEnum;
 
 use function array_diff_key;
 use function func_num_args;
+use function get_parent_class;
 use function is_array;
 use function str_ends_with;
 
@@ -229,7 +232,17 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
     {
         $defaults = static::tag();
 
-        foreach (new ReflectionObject($this)->getProperties() as $property) {
+        $properties = new ReflectionObject($this)->getProperties();
+
+        // The properties of an object leave out the private ones of its parent classes.
+        for ($parent = get_parent_class($this); $parent !== false; $parent = get_parent_class($parent)) {
+            $properties = [
+                ...$properties,
+                ...new ReflectionClass($parent)->getProperties(ReflectionProperty::IS_PRIVATE),
+            ];
+        }
+
+        foreach ($properties as $property) {
             if ($property->name === 'content' || $property->isInitialized($this) === false) {
                 continue;
             }

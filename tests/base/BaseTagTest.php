@@ -24,6 +24,7 @@ use uiawesome\html\core\tests\support\stub\{
     TagBlockWithDefaults,
     TagInline,
     TagInput,
+    TagWithInheritedSetting,
     TagWithLateSetting,
 };
 use uiawesome\html\helper\Enum;
@@ -270,6 +271,30 @@ final class BaseTagTest extends TestCase
             $expected,
             $configure($tag)->theme($theme, $part)->render(),
             'Settings made before the theme must win.',
+        );
+    }
+
+    public function testThemeRecipeGivesWayToSettingOfAParentClass(): void
+    {
+        $theme = Theme::compose()->with(
+            Part::DROPDOWN,
+            new Recipe(
+                TagWithInheritedSetting::class,
+                'dropdown',
+                static fn(TagWithInheritedSetting $tag): TagWithInheritedSetting => $tag->note('theme'),
+            ),
+        );
+        $tag = TagWithInheritedSetting::tag()->theme($theme, Part::DROPDOWN);
+
+        self::assertSame(
+            '<span class="dropdown"></span>theme',
+            $tag->render(),
+            'Recipe must fill the setting that the caller did not make.',
+        );
+        self::assertSame(
+            '<span class="dropdown"></span>own',
+            $tag->note('own')->render(),
+            'Setting kept by a parent class must win over the recipe.',
         );
     }
 
