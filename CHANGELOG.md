@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.1 Under development
+
 ## 0.10.0 December 30, 2026
 
 - feat!: absorb `html-attribute`, `html-contracts`, `html-interop`, `html-mixin`; use `theme`; validate HTML; replace `html()`; PHP `8.4`.
