@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace uiawesome\html\core\event;
+
+/**
+ * Provides a post-render lifecycle hook.
+ */
+trait HasAfterRun
+{
+    /**
+     * Post-processes rendered output.
+     *
+     * @param string $result Rendered HTML output from the tag.
+     *
+     * @return string Post-processed HTML output.
+     */
+    protected function afterRun(string $result): string
+    {
+        return $result;
+    }
+}

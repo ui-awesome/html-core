@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace uiawesome\html\core\mixin;
+
+/**
+ * Provides an immutable API for managing the template string.
+ */
+trait HasTemplate
+{
+    /**
+     * Template string used for constructing the HTML tag.
+     */
+    protected string $template = '';
+
+    /**
+     * Returns the template assigned to the element.
+     *
+     * @return string Template value assigned to the element. Never `null`.
+     */
+    public function getTemplate(): string
+    {
+        return $this->template;
+    }
+
+    /**
+     * Sets the template string for the element.
+     *
+     * @param string $value Template string to set for the element.
+     *
+     * @return static New instance with the updated `template` value.
+     */
+    public function template(string $value): static
+    {
+        $new = clone $this;
+        $new->template = $value;
+
+        return $new;
+    }
+}

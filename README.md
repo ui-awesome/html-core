@@ -25,7 +25,7 @@
 
 <p align="center">
     <strong>A type-safe PHP library for standards-compliant HTML tag rendering</strong><br>
-    <em>Build and render block, inline, input, and void elements with immutable fluent APIs.</em>
+    <em>Build and render elements with immutable fluent APIs, tag-name enums and validated attributes.</em>
 </p>
 
 ## Features
@@ -38,7 +38,7 @@
 ### Installation
 
 ```bash
-composer require ui-awesome/html-core:^0.9
+composer require ui-awesome/html-core:^0.10
 ```
 
 ### Quick start
@@ -54,8 +54,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Html;
-use UIAwesome\Html\Interop\{Block, Inline, Voids};
+use uiawesome\html\core\Html;
+use uiawesome\html\core\interop\{Block, Inline, Voids};
 
 echo Html::begin(Block::DIV, ['class' => 'container']);
 // <div class="container">
@@ -67,7 +67,26 @@ echo Html::end(Block::DIV);
 // </div>
 ```
 
-#### Rendering a full element (with optional content encoding)
+The enums of `uiawesome\html\core\interop` name the HTML elements. Each tag belongs to one enum:
+
+| Enum            | Elements                                                          |
+| --------------- | ----------------------------------------------------------------- |
+| `Block`         | Block elements, such as `<div>`, `<form>`, `<h1>` or `<textarea>` |
+| `Inline`        | Inline elements, such as `<a>`, `<button>`, `<label>` or `<span>` |
+| `Lists`         | `<dd>`, `<dl>`, `<dt>`, `<li>`, `<ol>` and `<ul>`                 |
+| `MetadataBlock` | `<noscript>`, `<script>`, `<style>`, `<template>` and `<title>`   |
+| `MetadataVoid`  | `<base>`, `<link>` and `<meta>`                                   |
+| `Root`          | `<body>`, `<head>` and `<html>`                                   |
+| `Table`         | Table elements with content; `<col>` is in `Voids`                |
+| `Voids`         | The other void elements, such as `<br>`, `<img>` or `<input>`     |
+
+They are plain string-backed enums: the renderer accepts any `BackedEnum`, so an application can add its own. They do
+not cover every element (`<option>` has no case) and do not validate nesting.
+
+#### Rendering a full element
+
+`Html::element()` and `Html::inline()` encode `$content` as text. Pass `encode: false` only for trusted markup, such as
+the output of another element.
 
 ```php
 <?php
@@ -76,28 +95,39 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Html;
-use UIAwesome\Html\Interop\Block;
+use uiawesome\html\core\Html;
+use uiawesome\html\core\interop\{Block, Inline};
 
-$content = '<span>Test Content</span>';
-
-echo Html::element(Block::DIV, $content, ['class' => 'test-class']);
-
-// <div class="test-class">
-// <span>Test Content</span>
+echo Html::element(Block::DIV, 'Tea & <coffee>', ['class' => 'note']);
+// <div class="note">
+// Tea &amp; &lt;coffee&gt;
 // </div>
 
-echo Html::element(Block::DIV, $content, ['class' => 'test-class'], true);
-
-// <div class="test-class">
-// &lt;span&gt;Test Content&lt;/span&gt;
+echo Html::element(Block::DIV, Html::inline(Inline::SPAN, 'Tea'), ['class' => 'note'], encode: false);
+// <div class="note">
+// <span>Tea</span>
 // </div>
+```
+
+The element classes have one rule for `content()`, `prefix()` and `suffix()`, and so do the icons and labels of a
+component: a string is text and is encoded, and an element renders its own markup. Wrap a string with trusted markup in
+`Markup`, for example an SVG image that `ui-awesome/svg-sanitizer` returned.
+
+`Markup`, `template()` and a call with `encode: false` encode and check nothing. Purify markup that comes from users
+before it reaches any of them, for example with
+[`ui-awesome/html-purifier`](https://github.com/ui-awesome/html-purifier):
+
+```php
+$html = new \uiawesome\html\purifier\Purifier()->purify($comment);
+
+echo Html::element(Block::DIV, $html, ['class' => 'comment'], encode: false);
 ```
 
 #### Rendering void elements with structured attributes
 
-Void tags render without closing tags. Complex attributes (like `class` arrays and `data` arrays) are rendered via the
-installed `ui-awesome/html-helper` dependency.
+Void tags render without closing tags. `Html::void()` accepts only void elements, and the other methods reject them with
+`InvalidArgumentException`, so no call can write `</img>` or leave a `<div>` open. Complex attributes (like `class`
+arrays and `data` arrays) are rendered via the installed `ui-awesome/html-helper` dependency.
 
 ```php
 <?php
@@ -106,8 +136,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Html;
-use UIAwesome\Html\Interop\Voids;
+use uiawesome\html\core\Html;
+use uiawesome\html\core\interop\Voids;
 
 echo Html::void(
     Voids::IMG,
@@ -133,8 +163,8 @@ declare(strict_types=1);
 namespace App;
 
 use BackedEnum;
-use UIAwesome\Html\Core\Element\BaseInput;
-use UIAwesome\Html\Interop\{Inline, Voids};
+use uiawesome\html\core\element\BaseInput;
+use uiawesome\html\core\interop\{Inline, Voids};
 
 final class SearchInput extends BaseInput
 {
@@ -171,8 +201,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Element\BaseBlock;
-use UIAwesome\Html\Interop\Block;
+use uiawesome\html\core\element\BaseBlock;
+use uiawesome\html\core\interop\Block;
 use BackedEnum;
 
 final class Div extends BaseBlock
@@ -193,13 +223,15 @@ echo Div::tag()
 // </div>
 ```
 
-`BaseBlock` implements `ClearableContentInterface`. Use `$element->clearContent()` to obtain an empty-content clone
-without changing attributes or the original instance. Chain `->content($value)` to append encoded replacement text or
-`->html($trustedHtml)` to append trusted raw HTML. Calling `content('')` alone does not clear existing content.
+`BaseBlock` and `BaseInline` implement `ContentInterface`. Use `$element->clearContent()` to obtain an empty-content
+clone without changing attributes or the original instance. Chain `->content($text, $element)` to append text, which is
+encoded, and elements. Calling `content('')` alone does not clear existing content.
 
-#### Nested rendering with `begin()` / `end()`
+#### Attributes and state in your own classes
 
-`BaseBlock` supports stack-based begin/end rendering, with protection against mismatched tags.
+The setters of the elements are traits. Add the ones that an element needs. They reject the values that the HTML, ARIA
+and BCP 47 specifications do not allow. The element bases already have the global attributes, such as `id()`, `title()`
+or `popover()`.
 
 ```php
 <?php
@@ -208,8 +240,54 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Element\BaseBlock;
-use UIAwesome\Html\Interop\Block;
+use BackedEnum;
+use uiawesome\html\core\attribute\{HasHreflang, HasRel, HasTarget};
+use uiawesome\html\core\attribute\values\Target;
+use uiawesome\html\core\element\BaseInline;
+use uiawesome\html\core\interop\Inline;
+
+final class Link extends BaseInline
+{
+    use HasHreflang;
+    use HasRel;
+    use HasTarget;
+
+    protected function getTag(): BackedEnum
+    {
+        return Inline::A;
+    }
+}
+
+echo Link::tag()
+    ->addAttribute('href', '/es')
+    ->hreflang('es')
+    ->rel('noopener noreferrer')
+    ->target(Target::BLANK)
+    ->content('Español')
+    ->render();
+// <a href="/es" rel="noopener noreferrer" hreflang="es" target="_blank">Español</a>
+```
+
+`hreflang('en_US')` throws `InvalidArgumentException`, because a language tag has no underscore. `null` removes an
+attribute. An empty string renders nothing either, as in `title('')`, and throws where a value is required, as in
+`id('')`; only a few attributes, such as `lang=""`, render it. See the
+[attributes guide](https://github.com/ui-awesome/html-core/blob/main/docs/attributes.md) for the rules, and the
+[mixins guide](https://github.com/ui-awesome/html-core/blob/main/docs/mixins.md) for the traits that store attributes,
+content, templates, labels, containers, prefixes and suffixes.
+
+#### Nested rendering with `begin()` / `end()`
+
+Block elements support stack-based begin/end rendering, with protection against mismatched tags.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App;
+
+use uiawesome\html\core\element\BaseBlock;
+use uiawesome\html\core\interop\Block;
 use BackedEnum;
 
 final class Div extends BaseBlock
@@ -240,8 +318,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Element\BaseInline;
-use UIAwesome\Html\Interop\Inline;
+use uiawesome\html\core\element\BaseInline;
+use uiawesome\html\core\interop\Inline;
 use BackedEnum;
 
 final class Span extends BaseInline
@@ -249,11 +327,6 @@ final class Span extends BaseInline
     protected function getTag(): BackedEnum
     {
         return Inline::SPAN;
-    }
-
-    protected function run(): string
-    {
-        return $this->buildElement($this->getContent());
     }
 }
 
@@ -270,10 +343,10 @@ echo Span::tag()
 // <em>Suffix</em>
 ```
 
-#### Application-scoped config recipes
+#### Themes
 
-Use an immutable `Config` instance to apply a design-system recipe without global mutable state. Multiple configs can be
-used in the same process, and fluent calls made after `config()` are local overrides.
+A [`ui-awesome/theme`](https://github.com/ui-awesome/theme) object answers how the named parts of a page look. `theme()`
+applies its answers to an element: CSS classes, attributes, or a recipe that also calls the setters of the element.
 
 ```php
 <?php
@@ -282,123 +355,65 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Config\{Call, ComponentContext, Config, Cookbook, Recipe};
-use UIAwesome\Html\Core\Element\BaseInline;
-use UIAwesome\Html\Core\Theme\ThemeInterface;
-use UIAwesome\Html\Interop\Inline;
 use BackedEnum;
+use uiawesome\html\core\element\BaseInline;
+use uiawesome\theme\{Recipe, Theme};
+use uiawesome\html\core\interop\Inline;
 
-final class Span extends BaseInline
+enum Part
+{
+    case LARGE;
+    case MENU;
+}
+
+final class Toggle extends BaseInline
 {
     protected function getTag(): BackedEnum
     {
-        return Inline::SPAN;
-    }
-
-    protected function run(): string
-    {
-        return $this->buildElement($this->getContent());
+        return Inline::BUTTON;
     }
 }
 
-final readonly class FlowbiteTheme implements ThemeInterface
-{
-    public function getName(): string
-    {
-        return 'flowbite';
-    }
-
-    public function getRecipes(ComponentContext $context): iterable
-    {
-        if ($context->component === 'badge') {
-            yield new Recipe(
-                'flowbite.badge',
-                new Cookbook(new Call('class', 'rounded text-sm')),
-            );
-        }
-    }
-}
-
-$config = new Config(new FlowbiteTheme());
-
-echo Span::tag()
-    ->config($config, new ComponentContext('badge'))
-    ->id('badge-1')
-    ->content('New')
-    ->render();
-
-// <span class="rounded text-sm" id="badge-1">New</span>
-```
-
-#### Application-scoped theming
-
-Theming is dependency injection, not global state. Build **one** `Config` in the application container from the theme
-and the applier, inject it where components are created, and apply it per component with a `ComponentContext`. The
-library holds no static or global theme registry, so parallel tests, multiple tenants, and several design systems can
-coexist in the same process.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Core\Config\{ComponentContext, Config, ConfigApplier};
-
-// Container definition, built once per application.
-$container->set(
-    Config::class,
-    static fn(): Config => new Config(new FlowbiteTheme(), new ConfigApplier()),
+$theme = Theme::of(
+    Part::class,
+    static fn(Part $part): Recipe|string => match ($part) {
+        Part::LARGE => 'btn-lg',
+        Part::MENU => new Recipe(
+            Toggle::class,
+            ['class' => 'btn', 'aria' => ['haspopup' => 'menu']],
+            static fn(Toggle $toggle): Toggle => $toggle
+                ->suffix('v')
+                ->suffixTag(Inline::SMALL),
+        ),
+    },
 );
 
-// Consumer, receiving the config by injection.
-final readonly class Badge
-{
-    public function __construct(private Config $config) {}
-
-    public function render(string $label): string
-    {
-        return Span::tag()
-            ->config($this->config, new ComponentContext('badge'))
-            ->content($label)
-            ->render();
-    }
-}
+echo Toggle::tag()
+    ->theme($theme, Part::MENU, Part::LARGE)
+    ->id('export')
+    ->content('Export')
+    ->render();
+// <button class="btn btn-lg" id="export" aria-haspopup="menu">Export</button>
+// <small>v</small>
 ```
 
-Fluent calls made after `config()` are local overrides, and each `Config` instance applies only its own recipes.
+The element takes the answers when it renders, so the order of the calls does not matter: class-level defaults come
+first, then the theme, then what the caller sets; a value equal to the class-level default counts as not set. Classes
+add up, and `title(null)` or `class(null)` removes what the theme gives. A recipe sees the element as the caller left
+it, and fills only the settings that the caller did not make.
 
-The component identifier, the `variant`, `size`, and `scheme` qualifiers, the states, and `hasState()` also accept a
-string-backed enum. The context stores the backing value, so themes keep comparing plain strings. An int-backed enum
-throws `InvalidArgumentException`.
+The same theme serves templates and bulk markup. Ask it for attributes and pass them to the renderer:
 
 ```php
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use UIAwesome\Html\Core\Config\ComponentContext;
-
-enum BadgeName: string
-{
-    case BADGE = 'badge';
-    case PILL = 'pill';
-}
-
-$context = new ComponentContext(BadgeName::BADGE, variant: BadgeName::PILL, states: ['active']);
-
-$context->component; // 'badge'
-$context->variant; // 'pill'
-$context->hasState('active'); // true
+echo Html::begin(Block::DIV, $theme->attributes([Part::MENU, Part::LARGE], ['id' => 'menu']));
 ```
+
+See the [guides of `ui-awesome/theme`](https://github.com/ui-awesome/theme#documentation) for composing themes,
+overriding single parts, and light and dark mode.
 
 #### Class-level defaults with `loadDefault()`
 
-For a simpler approach without a theme, override `loadDefault()` in your tag class. These defaults are applied
-automatically when `tag()` is called.
+Override `loadDefault()` to give a tag class its own defaults. `tag()` applies them.
 
 ```php
 <?php
@@ -407,8 +422,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use UIAwesome\Html\Core\Element\BaseBlock;
-use UIAwesome\Html\Interop\Block;
+use uiawesome\html\core\element\BaseBlock;
+use uiawesome\html\core\interop\Block;
 use BackedEnum;
 
 final class Container extends BaseBlock
@@ -418,11 +433,9 @@ final class Container extends BaseBlock
         return Block::DIV;
     }
 
-    protected function loadDefault(): array
+    protected function loadDefault(): static
     {
-        return [
-            'class' => 'container',
-        ];
+        return parent::loadDefault()->class('container');
     }
 }
 
@@ -430,22 +443,10 @@ echo Container::tag()->render();
 // <div class="container">
 // </div>
 
-echo Container::tag(['class' => 'container-fluid'])->render();
+echo Container::tag()->class('container-fluid')->render();
 // <div class="container container-fluid">
 // </div>
 ```
-
-Each key in `loadDefault()` and in the arrays passed to `tag()` must name a public instance method or property of the
-tag, and a method must return the tag, as fluent setters do. A numeric key, such as a value listed without its method
-name, an unknown key, such as a misspelled method name, or a method returning another value, such as `render`, throws
-`ConfigException`.
-
-Configuration priority (from weakest to strongest):
-
-1. Class defaults from `loadDefault()`
-2. Defaults passed to `tag()`
-3. Application-scoped recipes applied by `config()`
-4. Fluent local overrides called after `config()`
 
 #### Extensibility
 
@@ -456,7 +457,8 @@ MathML, or Web Components) with custom string-backed enums.
 - `Html::inline()` handles inline rendering.
 - `Html::void()` handles void rendering.
 
-You can create a custom enum for your specific domain and use it with `html-core`.
+You can create a custom enum for your specific domain and use it with `html-core`. An element class of another
+vocabulary extends `BaseContainer`, which has `begin()`, `end()` and only the attributes that HTML and SVG share.
 
 ```php
 enum SvgTag: string
@@ -473,12 +475,40 @@ echo Html::element(SvgTag::G, '...');
 // </g>
 ```
 
+## Benchmark
+
+[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
+[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
+
+Version `0.10.0`, measured alone. It ran on one Ryzen 5 5600X with PHP `8.6.0`, OPcache enabled and JIT disabled. Time
+is the PHPBench mode of ten iterations; instructions are counted by Tally under Valgrind and do not depend on the load
+of the machine.
+
+| Workload                                                | Time (µs) | Instructions |    Memory |
+| ------------------------------------------------------- | --------: | -----------: | --------: |
+| Page of 1,000 elements, built and rendered              |   3,984.6 |     27.150 M |  65.1 KiB |
+| 40 product cards of 15 elements                         |   1,627.1 |     13.450 M |  36.5 KiB |
+| 150 blocks built with eight setters, rendered           |   1,067.6 |      9.321 M |  39.1 KiB |
+| 150 text inputs with a label, built and rendered        |   2,082.5 |     17.670 M |  57.6 KiB |
+| 400 block elements rendered                             |     524.0 |      4.822 M |  45.2 KiB |
+| 240 blocks opened and closed with `begin()` and `end()` |     673.8 |      5.502 M |  32.6 KiB |
+| 120 elements with parts of a theme, rendered            |     942.3 |      6.589 M |  22.7 KiB |
+| 400 elements created with `tag()`                       |     129.6 |      1.324 M | 126.2 KiB |
+
+Each row is one batch, and the time is for the whole batch. There is no comparison with `0.9.2`, because `0.10.0`
+absorbs four packages, replaces the theme and `html()` methods, and the old version cannot run these cases. See the
+[methodology and results](https://github.com/ui-awesome/html-core/blob/main/docs/benchmark.md) for all 38 cases and what
+the numbers do not show.
+
 ## Documentation
 
-Practical guides for upgrading the package and running its development checks.
+Practical guides for the attribute and state traits, for upgrading the package and for its development checks.
 
+- [Attributes Guide](https://github.com/ui-awesome/html-core/blob/main/docs/attributes.md)
+- [Mixins Guide](https://github.com/ui-awesome/html-core/blob/main/docs/mixins.md)
 - ⬆️ [Upgrade Guide](UPGRADE.md)
 - 🧪 [Testing Guide](https://github.com/ui-awesome/html-core/blob/main/docs/testing.md)
+- 📊 [Benchmark](https://github.com/ui-awesome/html-core/blob/main/docs/benchmark.md)
 
 The guides and the [API reference](https://yii2-framework.github.io/docs/extensions/html-core/reference/) generated from
 the PHPDoc in `src/` are published at <https://yii2-framework.github.io/docs/extensions/html-core/>.
@@ -491,15 +521,15 @@ of a page by appending `index.md` to its URL. The
 installation, client setup and verification.
 
 - 🤖 [`ui-awesome-html-core` skill](https://github.com/ui-awesome/html-core/blob/main/docs/agents.md): custom block,
-  inline, input and void elements, the `Html` renderer, block begin/end rendering, `SimpleFactory` defaults and
-  application-scoped theme configuration through `Config` recipes.
+  inline, input and void elements, the `Html` renderer, tag-name enums, attribute and state traits, block begin/end
+  rendering, class-level defaults and themes.
 
 See the [repository guides](#documentation), the [skill source](skills/ui-awesome-html-core/SKILL.md), the source PHPDoc
 and the [changelog](CHANGELOG.md).
 
 ## Package information
 
-[![PHP](https://img.shields.io/badge/%3E%3D8.3-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/releases/8.3/en.php)
+[![PHP](https://img.shields.io/badge/%3E%3D8.4-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/releases/8.4/en.php)
 [![Latest Stable Version](https://img.shields.io/packagist/v/ui-awesome/html-core.svg?style=for-the-badge&logo=packagist&logoColor=white&label=Stable)](https://packagist.org/packages/ui-awesome/html-core)
 [![Total Downloads](https://img.shields.io/packagist/dt/ui-awesome/html-core.svg?style=for-the-badge&logo=composer&logoColor=white&label=Downloads)](https://packagist.org/packages/ui-awesome/html-core)
 
@@ -513,11 +543,6 @@ and the [changelog](CHANGELOG.md).
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ui-awesome/html-core/badge?style=for-the-badge)](https://scorecard.dev/viewer/?uri=github.com/ui-awesome/html-core)
 [![Zizmor](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/security.yml?style=for-the-badge&label=Zizmor&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/security.yml)
-
-## Benchmarks
-
-[![Tally](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=Tally&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
-[![PHPBench](https://img.shields.io/github/actions/workflow/status/ui-awesome/html-core/benchmark.yml?style=for-the-badge&label=PHPBench&logo=github)](https://github.com/ui-awesome/html-core/actions/workflows/benchmark.yml)
 
 ## Built with AI
 

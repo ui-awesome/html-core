@@ -1,7 +1,7 @@
 {
     "name": "ui-awesome/html-core",
     "type": "library",
-    "description": "Core HTML tag rendering foundation for PHP: abstract bases for block, inline, input, and void elements, lifecycle hooks, simple factory, and application-scoped config recipes.",
+    "description": "Core HTML tag rendering foundation for PHP: abstract bases for block, inline, input, and void elements, tag-name enums, validated attribute traits, content mixins, and themes.",
     "keywords": [
         "ui-awesome",
         "html",
@@ -12,7 +12,10 @@
         "inline-element",
         "void-element",
         "input-element",
-        "factory",
+        "attributes",
+        "aria",
+        "enums",
+        "traits",
         "theming",
         "php"
     ],
@@ -26,39 +29,38 @@
         }
     ],
     "require": {
-        "php": "^8.3",
-        "ui-awesome/html-attribute": "^0.8.4",
-        "ui-awesome/html-contracts": "^0.2.4",
-        "ui-awesome/html-helper": "^0.7.9",
-        "ui-awesome/html-interop": "^0.4.2",
-        "ui-awesome/html-mixin": "^0.8.3"
+        "php": "^8.4",
+        "ui-awesome/html-helper": "^0.9",
+        "ui-awesome/theme": "^0.1"
     },
     "require-dev": {
         "infection/infection": "^0.35",
-        "maglnet/composer-require-checker": "^4.1",
-        "php-forge/coding-standard": "^0.3",
+        "php-forge/coding-standard": "^0.4",
         "php-forge/support": "^0.3",
         "phpbench/phpbench": "^1.7.1",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.2",
-        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0.3",
         "phpstan/tally": "^1.0.2",
         "phpunit/phpunit": "^12.5"
     },
+    "suggest": {
+        "ui-awesome/html-purifier": "Purify untrusted HTML before passing it as raw content, for example to Html::element() or Markup."
+    },
     "autoload": {
         "psr-4": {
-            "UIAwesome\\Html\\Core\\": "src"
+            "uiawesome\\html\\core\\": "src"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "UIAwesome\\Html\\Core\\Benchmarks\\": "benchmarks",
-            "UIAwesome\\Html\\Core\\Tests\\": "tests"
+            "uiawesome\\html\\core\\benchmarks\\": "benchmarks",
+            "uiawesome\\html\\core\\tests\\": "tests"
         }
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.10.x-dev"
+            "dev-main": "0.11.x-dev"
         },
         "skills": {
             "source": "skills"
