@@ -24,11 +24,8 @@ enum Popover: string
     /**
      * `hint` — Element is a popover with "hint" behavior.
      *
-     * Popover can be "light dismissed" (for example, by clicking outside the popover area), and multiple such popovers
-     * can be open at a time.
-     *
-     * Note: Limited browser support. Currently supported in Chromium-based browsers only (Chrome 133+, Edge 133+,
-     * Opera 118+). Not supported in Firefox or Safari.
+     * Popover can be "light dismissed" (for example, by clicking outside the popover area). Showing it does not close
+     * `auto` popovers, and closes other hint popovers.
      *
      * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover#hint
      */

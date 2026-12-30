@@ -88,8 +88,8 @@ echo new Note()->content(new Markup('<strong>Saved</strong>'), ' & ready')->getC
 
 ## Tags of the prefix and the suffix
 
-`prefixTag()` and `suffixTag()` accept any enum, or `false` for no tag. `BaseInline` renders the prefix and the suffix,
-and `BaseInput` has `buildElement()` to do it. In another class, use the renderer:
+`prefixTag()` and `suffixTag()` accept a backed enum, or `false` for no tag. `BaseInline` renders the prefix and the
+suffix, and `BaseInput` has `buildElement()` to do it. In another class, use the renderer:
 
 ```php
 <?php

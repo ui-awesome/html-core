@@ -7,6 +7,7 @@ namespace uiawesome\html\core\mixin;
 use Stringable;
 use uiawesome\html\core\Html;
 use uiawesome\html\helper\{AttributeBag, Attributes, CSSClass};
+use BackedEnum;
 use UnitEnum;
 
 /**
@@ -27,7 +28,7 @@ trait HasPrefixCollection
     /**
      * Tag name for the prefix element, or `false` to disable.
      */
-    protected false|UnitEnum $prefixTag = false;
+    protected BackedEnum|false $prefixTag = false;
 
     /**
      * Returns the prefix content string assigned to the element.
@@ -68,9 +69,9 @@ trait HasPrefixCollection
     /**
      * Returns the tag name for the prefix element.
      *
-     * @return false|UnitEnum Tag name for the prefix element, or `false` to disable.
+     * @return BackedEnum|false Tag name for the prefix element, or `false` to disable.
      */
-    public function getPrefixTag(): false|UnitEnum
+    public function getPrefixTag(): BackedEnum|false
     {
         return $this->prefixTag;
     }
@@ -169,11 +170,11 @@ trait HasPrefixCollection
     /**
      * Sets the tag name for the prefix element.
      *
-     * @param false|UnitEnum $value Tag name for the prefix element, or `false` to disable.
+     * @param BackedEnum|false $value Tag name for the prefix element, or `false` to disable.
      *
      * @return static New instance with the updated `prefixTag` value.
      */
-    public function prefixTag(false|UnitEnum $value = false): static
+    public function prefixTag(BackedEnum|false $value = false): static
     {
         $new = clone $this;
         $new->prefixTag = $value;

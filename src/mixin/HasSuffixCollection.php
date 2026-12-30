@@ -7,6 +7,7 @@ namespace uiawesome\html\core\mixin;
 use Stringable;
 use uiawesome\html\core\Html;
 use uiawesome\html\helper\{AttributeBag, Attributes, CSSClass};
+use BackedEnum;
 use UnitEnum;
 
 /**
@@ -27,7 +28,7 @@ trait HasSuffixCollection
     /**
      * Tag name for the suffix element, or `false` to disable.
      */
-    protected false|UnitEnum $suffixTag = false;
+    protected BackedEnum|false $suffixTag = false;
 
     /**
      * Returns the suffix content string assigned to the element.
@@ -68,9 +69,9 @@ trait HasSuffixCollection
     /**
      * Returns the tag name for the suffix element.
      *
-     * @return false|UnitEnum Tag name for the suffix element, or `false` to disable.
+     * @return BackedEnum|false Tag name for the suffix element, or `false` to disable.
      */
-    public function getSuffixTag(): false|UnitEnum
+    public function getSuffixTag(): BackedEnum|false
     {
         return $this->suffixTag;
     }
@@ -169,11 +170,11 @@ trait HasSuffixCollection
     /**
      * Sets the tag type for the suffix element.
      *
-     * @param false|UnitEnum $value Tag name for the suffix element, or `false` to disable.
+     * @param BackedEnum|false $value Tag name for the suffix element, or `false` to disable.
      *
      * @return static New instance with the updated `suffixTag` value.
      */
-    public function suffixTag(false|UnitEnum $value = false): static
+    public function suffixTag(BackedEnum|false $value = false): static
     {
         $new = clone $this;
         $new->suffixTag = $value;

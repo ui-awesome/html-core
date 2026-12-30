@@ -230,9 +230,13 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
         $defaults = static::tag();
 
         foreach (new ReflectionObject($this)->getProperties() as $property) {
+            if ($property->name === 'content' || $property->isInitialized($this) === false) {
+                continue;
+            }
+
             $value = $property->getValue($this);
 
-            if ($property->name === 'content' || $value === $property->getValue($defaults)) {
+            if ($property->isInitialized($defaults) && $value === $property->getValue($defaults)) {
                 continue;
             }
 

@@ -18,7 +18,14 @@ use uiawesome\html\core\exception\Message;
 use uiawesome\html\core\Html;
 use uiawesome\html\core\interop\Inline;
 use uiawesome\html\core\tests\provider\BaseTagProvider;
-use uiawesome\html\core\tests\support\stub\{Part, TagBlock, TagBlockWithDefaults, TagInline, TagInput};
+use uiawesome\html\core\tests\support\stub\{
+    Part,
+    TagBlock,
+    TagBlockWithDefaults,
+    TagInline,
+    TagInput,
+    TagWithLateSetting,
+};
 use uiawesome\html\helper\Enum;
 use uiawesome\theme\{Recipe, Theme};
 
@@ -227,6 +234,24 @@ final class BaseTagTest extends TestCase
         );
     }
 
+    public function testThemeFillsAttributeRemovedBeforeAReplacement(): void
+    {
+        $theme = Theme::compose()->with(
+            Part::DROPDOWN,
+            new Recipe(TagInline::class, ['title' => 'Theme'], static fn(TagInline $tag): TagInline => $tag),
+        );
+
+        self::assertSame(
+            '<span id="menu" title="Theme"></span>',
+            TagInline::tag()
+                ->theme($theme, Part::DROPDOWN)
+                ->title(null)
+                ->replaceAttributes(['id' => 'menu'])
+                ->render(),
+            'Replacement must discard the removal made before it.',
+        );
+    }
+
     /**
      * @param Closure(TagInline): TagInline $configure
      */
@@ -245,6 +270,30 @@ final class BaseTagTest extends TestCase
             $expected,
             $configure($tag)->theme($theme, $part)->render(),
             'Settings made before the theme must win.',
+        );
+    }
+
+    public function testThemeRecipeLeavesSettingWithoutValueAlone(): void
+    {
+        $theme = Theme::compose()->with(
+            Part::DROPDOWN,
+            new Recipe(
+                TagWithLateSetting::class,
+                'dropdown',
+                static fn(TagWithLateSetting $tag): TagWithLateSetting => $tag->title('Theme'),
+            ),
+        );
+        $tag = TagWithLateSetting::tag()->theme($theme, Part::DROPDOWN)->content('Export');
+
+        self::assertSame(
+            '<span class="dropdown" title="Theme">Export</span>',
+            $tag->render(),
+            'Setting that nobody gave a value must not be read.',
+        );
+        self::assertSame(
+            '<span class="dropdown" title="Theme">Export</span>!',
+            $tag->note('!')->render(),
+            'Setting without a default must keep the value of the caller.',
         );
     }
 

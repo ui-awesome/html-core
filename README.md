@@ -398,8 +398,9 @@ echo Toggle::tag()
 ```
 
 The element takes the answers when it renders, so the order of the calls does not matter: class-level defaults come
-first, then the theme, then what the caller sets. Classes add up, and `title(null)` or `class(null)` removes what the
-theme gives. A recipe sees the element as the caller left it, and fills only the settings that the caller did not make.
+first, then the theme, then what the caller sets; a value equal to the class-level default counts as not set. Classes
+add up, and `title(null)` or `class(null)` removes what the theme gives. A recipe sees the element as the caller left
+it, and fills only the settings that the caller did not make.
 
 The same theme serves templates and bulk markup. Ask it for attributes and pass them to the renderer:
 

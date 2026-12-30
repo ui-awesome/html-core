@@ -136,6 +136,7 @@ trait HasAttributes
     {
         $new = clone $this;
         $new->attributes = [];
+        $new->removed = [];
 
         return $new->attributes($values);
     }
