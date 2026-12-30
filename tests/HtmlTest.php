@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
-namespace UIAwesome\Html\Core\Tests;
+namespace uiawesome\html\core\tests;
 
 use BackedEnum;
+use Closure;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, Group};
 use PHPUnit\Framework\TestCase;
-use UIAwesome\Html\Core\Html;
-use UIAwesome\Html\Core\Tests\Provider\{
+use uiawesome\html\core\exception\Message;
+use uiawesome\html\core\Html;
+use uiawesome\html\core\interop\{Block, Inline, Voids};
+use uiawesome\html\core\Markup;
+use uiawesome\html\core\tests\provider\{
     BlockProvider,
     InlineProvider,
     ListsProvider,
@@ -16,7 +21,7 @@ use UIAwesome\Html\Core\Tests\Provider\{
     TableProvider,
     VoidProvider,
 };
-use UIAwesome\Html\Interop\{Block, Inline, Voids};
+use uiawesome\html\core\tests\support\stub\ContentUnit;
 
 /**
  * Unit tests for the {@see Html} class.
@@ -27,6 +32,39 @@ use UIAwesome\Html\Interop\{Block, Inline, Voids};
 #[Group('html')]
 final class HtmlTest extends TestCase
 {
+    public function testContentEncodesTextAndKeepsMarkup(): void
+    {
+        self::assertSame(
+            '&lt;b&gt;Tea &amp; coffee&lt;/b&gt;',
+            Html::content('<b>Tea & coffee</b>'),
+            'String must be text.',
+        );
+        self::assertSame(
+            '<b>Tea &amp; coffee</b>',
+            Html::content(new Markup('<b>Tea &amp; coffee</b>')),
+            'Renderable must keep its markup.',
+        );
+        self::assertSame(
+            'GUIDANCE',
+            Html::content(ContentUnit::GUIDANCE),
+            'Pure enum must give its name.',
+        );
+    }
+
+    public function testLinesSkipEmptyBlocks(): void
+    {
+        self::assertSame(
+            "<br>\n0\n<hr>",
+            Html::lines('', '<br>', '', '0', '<hr>'),
+            'Every block with content must have its own line.',
+        );
+        self::assertSame(
+            '',
+            Html::lines('', ''),
+            'Empty blocks must give nothing.',
+        );
+    }
+
     #[DataProviderExternal(BlockProvider::class, 'blockTags')]
     public function testRenderBeginWithBlockTag(BackedEnum $tag, string $expectedTagName): void
     {
@@ -69,6 +107,19 @@ final class HtmlTest extends TestCase
         );
     }
 
+    public function testRenderElementEncodesContentByDefault(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div>
+            Tea &amp; &lt;coffee&gt;
+            </div>
+            HTML,
+            Html::element(Block::DIV, 'Tea & <coffee>'),
+            'Content must be encoded when the caller does not pass the encode argument.',
+        );
+    }
+
     public function testRenderElementWithAriaAttributes(): void
     {
         $content = 'Accessible content';
@@ -84,7 +135,7 @@ final class HtmlTest extends TestCase
             Accessible content
             </div>
             HTML,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with ARIA attributes should match expected output.",
         );
     }
@@ -97,7 +148,7 @@ final class HtmlTest extends TestCase
             'data-info' => "First\r\nSecond",
         ];
 
-        $result = Html::element(Block::DIV, $content, $attributes);
+        $result = Html::element(Block::DIV, $content, $attributes, encode: false);
 
         self::assertStringContainsString(
             'title="Line 1',
@@ -119,7 +170,7 @@ final class HtmlTest extends TestCase
             'data-info' => "\tLeading tab",
         ];
 
-        $result = Html::element(Block::DIV, $content, $attributes);
+        $result = Html::element(Block::DIV, $content, $attributes, encode: false);
 
         self::assertStringContainsString(
             'title="Text',
@@ -144,7 +195,7 @@ final class HtmlTest extends TestCase
             <span>Test Content</span>
             </div>
             HTML,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with content and attributes should match expected output.",
         );
 
@@ -168,7 +219,7 @@ final class HtmlTest extends TestCase
             <div class="empty-content">
             </div>
             HTML,
-            Html::element(Block::DIV, '', $attributes),
+            Html::element(Block::DIV, '', $attributes, encode: false),
             "Html element '<div>' with empty content and attributes should match expected output.",
         );
     }
@@ -182,7 +233,7 @@ final class HtmlTest extends TestCase
             'checked' => true,
         ];
 
-        $result = Html::element(Inline::BUTTON, $content, $attributes);
+        $result = Html::element(Inline::BUTTON, $content, $attributes, encode: false);
 
         self::assertStringContainsString(
             'disabled',
@@ -221,7 +272,7 @@ final class HtmlTest extends TestCase
             content
             </div>
             HTML,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with complex attribute structures should match expected output.",
         );
     }
@@ -236,36 +287,33 @@ final class HtmlTest extends TestCase
             content
             </div>
             HTML,
-            Html::element(Block::DIV, $content, []),
+            Html::element(Block::DIV, $content, [], encode: false),
             "Html element '<div>' with content and empty attributes array should match expected output.",
         );
     }
 
     public function testRenderElementWithEmptyStringAttributeValue(): void
     {
-        $content = 'content';
-        $attributes = [
-            'id' => '',
-            'class' => '',
-            'title' => '',
-        ];
-
-        $result = Html::element(Block::DIV, $content, $attributes);
-
-        self::assertStringNotContainsString(
-            'id=',
-            $result,
-            "Html element '<div>' should filter out empty string attribute values.",
-        );
-        self::assertStringNotContainsString(
-            'class=',
-            $result,
-            "Html element '<div>' should filter out empty string attribute values.",
-        );
-        self::assertStringNotContainsString(
-            'title=',
-            $result,
-            "Html element '<div>' should filter out empty string attribute values.",
+        self::assertSame(
+            <<<HTML
+            <div lang="">
+            content
+            </div>
+            HTML,
+            Html::element(
+                Block::DIV,
+                'content',
+                [
+                    'class' => '',
+                    'data-note' => '',
+                    'dir' => null,
+                    'lang' => '',
+                    'style' => '',
+                    'title' => '',
+                ],
+                encode: false,
+            ),
+            'Empty value must render only where it has a meaning.',
         );
     }
 
@@ -278,7 +326,7 @@ final class HtmlTest extends TestCase
             <<<HTML
             <span id="inline"><mark>inline</mark></span>
             HTML,
-            Html::inline(Inline::SPAN, $content, $attributes),
+            Html::inline(Inline::SPAN, $content, $attributes, encode: false),
             "Html element '<span>' with content and attributes should match expected output.",
         );
 
@@ -307,7 +355,7 @@ final class HtmlTest extends TestCase
 
         self::assertSame(
             $expected,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with large attribute value should match expected output.",
         );
     }
@@ -326,7 +374,7 @@ final class HtmlTest extends TestCase
             content
             </div>
             HTML,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with null attribute value should match expected output.",
         );
     }
@@ -345,7 +393,7 @@ final class HtmlTest extends TestCase
             content
             </div>
             HTML,
-            Html::element(Block::DIV, $content, $attributes),
+            Html::element(Block::DIV, $content, $attributes, encode: false),
             "Html element '<div>' with special characters in attributes should match expected output.",
         );
     }
@@ -416,13 +464,22 @@ final class HtmlTest extends TestCase
 
         self::assertSame(
             "<{$expectedTagName} id=\"inline\">{$content}</{$expectedTagName}>",
-            Html::inline($tag, $content, $attributes),
+            Html::inline($tag, $content, $attributes, encode: false),
             "Html inline '<{$expectedTagName}>' tag without encoding should match expected output.",
         );
         self::assertSame(
             "<{$expectedTagName} id=\"inline\">&lt;mark&gt;inline&lt;/mark&gt;</{$expectedTagName}>",
             Html::inline($tag, $content, $attributes, true),
             "Html inline '<{$expectedTagName}>' tag with encoding should match expected output.",
+        );
+    }
+
+    public function testRenderInlineEncodesContentByDefault(): void
+    {
+        self::assertSame(
+            '<span>Tea &amp; &lt;coffee&gt;</span>',
+            Html::inline(Inline::SPAN, 'Tea & <coffee>'),
+            'Content must be encoded when the caller does not pass the encode argument.',
         );
     }
 
@@ -484,5 +541,32 @@ final class HtmlTest extends TestCase
             $result,
             "Html void '<input>' tag should not contain readonly attribute when value is false.",
         );
+    }
+
+    /**
+     * @phpstan-param Closure(): string $call
+     */
+    #[DataProviderExternal(VoidProvider::class, 'rejectedCalls')]
+    public function testThrowInvalidArgumentExceptionForVoidElementWithContentOrClosingTag(
+        Closure $call,
+        string $name,
+    ): void {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::VOID_ELEMENT_HAS_NO_CONTENT->getMessage($name),
+        );
+
+        $call();
+    }
+
+    #[DataProviderExternal(VoidProvider::class, 'containerTags')]
+    public function testThrowInvalidArgumentExceptionWhenElementWithClosingTagIsRenderedAsVoid(BackedEnum $tag): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::ELEMENT_IS_NOT_VOID->getMessage($tag->value),
+        );
+
+        Html::void($tag);
     }
 }

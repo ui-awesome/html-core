@@ -1,8 +1,8 @@
 # AI assistance
 
 The canonical package skill is [ui-awesome-html-core](../skills/ui-awesome-html-core/SKILL.md). It covers HTML base
-elements and application-scoped configuration. The checkout's `.agents/skills/` and `.claude/skills/` links point to
-that single source; no client-specific copies are maintained.
+elements, void elements, class-level defaults, attribute and content traits, and tag-name enums. The checkout's
+`.agents/skills/` and `.claude/skills/` links point to that single source; no client-specific copies are maintained.
 
 ## Install in an application
 
@@ -46,15 +46,20 @@ Explicit Codex invocation (adapt the first line to the other client's native mec
 
 ```text
 $ui-awesome-html-core
-Create a minimal ThemeInterface and application-scoped Config applying one immutable call. Test a matching context, an unknown context and Config::create() without a factory.
+Create a custom inline element with class-level defaults and a prefix. Test its markup, a void element, and a call that must be rejected.
 Use the installed source, show executable checks, and do not install dependencies or alter unrelated code.
 ```
 
 Natural selection, without naming the skill:
 
 ```text
-How do I configure UI Awesome components with ordered recipes while keeping strict failures and avoiding global mutable theme state?
+How do I build my own HTML elements with an immutable fluent API and class-level defaults, without global mutable state?
 Include a runnable normal case, a boundary case and a deliberate invalid-input or unsupported-capability case.
+```
+
+```text
+Which ui-awesome/html-core traits give my own class typed setters for class, id, data-* and rel attributes?
+Test class merging versus override, null removal, immutable updates, and a rel value that must be rejected.
 ```
 
 Expected verification: inspect the referenced source contracts, execute the generated PHP with independent assertions,

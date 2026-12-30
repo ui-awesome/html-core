@@ -2,16 +2,22 @@
 <svg viewBox="0 0 620 620" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">
     <style>
         text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        .box-bg { fill: #e6f4ea; stroke: #a7cdb3; stroke-width: 1; }
-        .title { font-weight: 700; font-size: 14px; fill: #1a202c; }
-        .content { font-size: 11px; fill: #4a5568; }
+        .box-bg { fill: rgba(31, 136, 61, 0.1); }
+        .title { font-weight: 700; font-size: 14px; fill: #000000; }
+        .content { font-size: 11px; fill: #333333; }
+
+        @media (prefers-color-scheme: dark) {
+            .box-bg { fill: rgba(31, 136, 61, 0.2); }
+            .title { fill: #ffffff; }
+            .content { fill: #ffffff; }
+        }
     </style>
 
     <g>
         <rect class="box-bg" x="16" y="16" width="588" height="84" rx="6"/>
         <rect x="16" y="16" width="4" height="84" fill="#1f883d"/>
         <text class="title" x="32" y="42">Defaults and Theming</text>
-        <text class="content" x="32" y="66">Scoped config recipes, ThemeInterface and loadDefault() composition</text>
+        <text class="content" x="32" y="66">Immutable themes for named parts and loadDefault() composition</text>
         <text class="content" x="32" y="84">User configuration remains the final override layer</text>
     </g>
     <g>
@@ -19,7 +25,7 @@
         <rect x="16" y="116" width="4" height="84" fill="#1f883d"/>
         <text class="title" x="32" y="142">Extensible Base Elements</text>
         <text class="content" x="32" y="166">Build block, inline, input and void elements from reusable base classes</text>
-        <text class="content" x="32" y="184">BackedEnum tags keep rendering decoupled from concrete enum packages</text>
+        <text class="content" x="32" y="184">Tag-name enums included; any other BackedEnum works as a tag</text>
     </g>
     <g>
         <rect class="box-bg" x="16" y="216" width="588" height="84" rx="6"/>

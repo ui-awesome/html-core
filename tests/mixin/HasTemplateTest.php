@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace uiawesome\html\core\tests\mixin;
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use uiawesome\html\core\mixin\HasTemplate;
+
+/**
+ * Unit tests for the {@see HasTemplate} trait managing component template strings.
+ */
+#[Group('mixin')]
+final class HasTemplateTest extends TestCase
+{
+    public function testReturnEmptyStringWhenTemplateNotSet(): void
+    {
+        $instance = new class {
+            use HasTemplate;
+        };
+
+        self::assertSame(
+            '',
+            $instance->getTemplate(),
+            "Should return an empty 'string' when no template is set.",
+        );
+    }
+
+    public function testReturnNewInstanceWhenSettingTemplate(): void
+    {
+        $instance = new class {
+            use HasTemplate;
+        };
+
+        self::assertNotSame(
+            $instance,
+            $instance->template(''),
+            'Should return a new instance when setting the template, ensuring immutability.',
+        );
+    }
+
+    public function testSetTemplateValue(): void
+    {
+        $instance = new class {
+            use HasTemplate;
+        };
+
+        $instance = $instance->template('{prefix}\n{tag}\n{suffix}');
+
+        self::assertSame(
+            '{prefix}\n{tag}\n{suffix}',
+            $instance->getTemplate(),
+            'Should return the template value after setting it.',
+        );
+    }
+}

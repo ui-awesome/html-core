@@ -4,14 +4,22 @@ This package provides a consistent set of [Composer](https://getcomposer.org/) s
 
 Tool references:
 
+- [Actionlint](https://github.com/rhysd/actionlint) for GitHub Actions workflow linting.
+- [Codespell](https://github.com/codespell-project/codespell) for spelling checks.
 - [Composer Require Checker](https://github.com/maglnet/ComposerRequireChecker) for dependency definition checks.
 - [Easy Coding Standard (ECS)](https://github.com/easy-coding-standard/easy-coding-standard) for coding standards.
+- [EditorConfig Checker](https://github.com/editorconfig-checker/editorconfig-checker) for EditorConfig compliance.
+- [Gitleaks](https://github.com/gitleaks/gitleaks) for secret scanning.
 - [Infection](https://infection.github.io/) for mutation testing.
+- [Markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) for Markdown linting.
 - [PHPBench](https://github.com/phpbench/phpbench) for wall-time benchmarks.
 - [PHPStan](https://phpstan.org/) for static analysis.
 - [PHPUnit](https://phpunit.de/) for unit tests.
+- [Prettier](https://prettier.io/) for Markdown and YAML formatting checks.
 - [Rector](https://github.com/rectorphp/rector) for automated refactoring.
 - [Tally](https://github.com/phpstan/tally) for instruction-count benchmarks.
+- [Yamllint](https://github.com/adrienverge/yamllint) for YAML linting.
+- [Zizmor](https://github.com/zizmorcore/zizmor) for GitHub Actions security audits.
 
 ## Automated refactoring (Rector)
 
@@ -29,34 +37,28 @@ composer rector-check
 
 ## Benchmarks (Tally and PHPBench)
 
-Both suites run the same deterministic corpus, defined once in `benchmarks/Support/Corpus.php`. Its elements, theme and
-component factory live in `benchmarks/Support/Stub` and extend the base classes as consumer packages do. Each of its 39
-cases is a batch of calls to the public API, weighted towards the paths every rendered element goes through: creating
-elements through `tag()`, with class-level defaults and definition arrays, and through `SimpleFactory`, immutable setter
-chains of block, inline, input and void elements, rendering, begin/end rendering and nested children. The other cases
-cover templates and extra token values, the `Html` renderer, component contexts, recipes, strict and non-strict theme
-configuration, creation through the config factory, the lifecycle hooks with and without custom handlers, the exceptions
-callers can hit, a page of 1,000 elements of mixed shapes and two cases that nest 100 elements. Five cases isolate the
-paths around the shortcuts of the renderer: blocks without attributes, blocks rendered while another block is open, and
-inline and input elements that need the template only for a custom template, a prefix or suffix, or extra token values.
-Each case checks once, outside the measured code, that every call returns its exact expected output. The benchmarks call
-only the public API and the extension points of the base elements, so the benchmarks of a change also run on its base
-commit.
+Both suites run the same deterministic corpus: `benchmarks/support/Corpus.php` has the table of cases, and one class for
+each subject, such as `ChainCases.php`, has their data and calls. Its elements and theme live in
+`benchmarks/support/stub` and extend the base classes as consumer packages do. Each of its 38 cases is a batch of calls
+to the public API, weighted towards the paths every rendered element goes through: creating elements through `tag()`,
+with and without class-level defaults, immutable setter chains of block, inline, input and void elements, rendering,
+begin/end rendering and nested children. The other cases cover templates and extra token values, the `Html` renderer,
+themes applied to elements, asked for attributes and composed, the lifecycle hooks with and without custom handlers, the
+exceptions callers can hit, a page of 1,000 elements of mixed shapes and two cases that nest 100 elements. Five cases
+isolate the paths around the shortcuts of the renderer: blocks without attributes, blocks rendered while another block
+is open, and inline and input elements that need the template only for a custom template, a prefix or suffix, or extra
+token values. Each case checks once, outside the measured code, that every call returns its exact expected output. The
+benchmarks call only the public API and the extension points of the base elements, so the benchmarks of a change also
+run on its base commit unless the change breaks that API.
 
-PCRE marks a string that passed the UTF-8 check of a pattern with the `u` modifier, so a call that received the same
-string again would skip the check. `ComponentContext`, `Call` and `Recipe` perform this check on their names, so the
-cases that create contexts, calls or recipes from their inputs (the `config-*` cases and `page`) give every call its own
-copy of the strings. Tally makes the copy while counting is paused; PHPBench times it, which adds the same small cost to
-every run.
-
-Tally (`benchmarks/Tally`, `tally.php`) counts instructions, estimated cycles and memory under Valgrind, so its numbers
+Tally (`benchmarks/tally`, `tally.php`) counts instructions, estimated cycles and memory under Valgrind, so its numbers
 do not depend on the load of the machine. It needs Linux on x86_64 or aarch64 with the `posix` extension.
 
 ```bash
 composer tally
 ```
 
-PHPBench (`benchmarks/PHPBench`, `phpbench.json`) measures wall time. Identical code can differ by several percent
+PHPBench (`benchmarks/phpbench`, `phpbench.json`) measures wall time. Identical code can differ by several percent
 between runs, so its comparison only reveals large regressions.
 
 ```bash
@@ -102,6 +104,9 @@ commit. Tally fails the job on a regression; PHPBench publishes its comparison i
 
 ## Coding standards (ECS)
 
+ECS uses PER Coding Style and the PHP 8.4 rules from `php-forge/coding-standard`. StyleCI uses the `.styleci.yml` that
+the same package provides.
+
 Check coding standards without modifying files.
 
 ```bash
@@ -118,7 +123,10 @@ composer ecs
 
 Verify that runtime dependencies are correctly declared in `composer.json`.
 
+CI installs Composer Require Checker as a separate tool. Install it once to run the check locally.
+
 ```bash
+composer global require maglnet/composer-require-checker
 composer check-dependencies
 ```
 
@@ -136,6 +144,28 @@ Run mutation testing with static analysis enabled.
 composer mutation-static
 ```
 
+## Repository quality checks
+
+CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
+[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow, at the version pinned in
+`.github/workflows/quality.yml`. Each tool uses the default configuration stored beside its action in that repository.
+
+`.editorconfig` covers charset, line endings, indentation and trailing whitespace only. Prettier takes the remaining
+rules from the shared
+[`actions/prettier/quality.json`](https://github.com/yii2-framework/actions/blob/main/actions/prettier/quality.json):
+Markdown wraps prose at 120 columns (`proseWrap: always`), and `CHANGELOG.md` keeps its line breaks. To check formatting
+before pushing, pass a copy of that file to Prettier.
+
+```bash
+prettier --check --config /path/to/quality.json '**/*.md' '**/*.{yml,yaml}'
+```
+
+Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
+
+```bash
+composer actionlint
+```
+
 ## Static analysis (PHPStan)
 
 Run static analysis.
@@ -150,18 +180,6 @@ Run the full test suite.
 
 ```bash
 composer tests
-```
-
-## Repository quality checks
-
-CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
-[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow, with the configuration bundled in
-that workflow. The repository's formatting rules stay in `.editorconfig`.
-
-Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
-
-```bash
-composer actionlint
 ```
 
 ## Workflow security checks

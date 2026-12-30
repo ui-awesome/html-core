@@ -1,0 +1,650 @@
+<?php
+
+declare(strict_types=1);
+
+namespace uiawesome\html\core\tests\element;
+
+use BackedEnum;
+use InvalidArgumentException;
+use PHPForge\Support\Stub\BackedString;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use uiawesome\html\core\attribute\exception\Message as AttributeMessage;
+use uiawesome\html\core\attribute\values\{Direction, GlobalAttribute, Role, Translate};
+use uiawesome\html\core\interop\{Block, Inline, Voids};
+use uiawesome\html\core\tests\support\stub\{Locale, TagInput, TagInputWithTokenValues};
+use uiawesome\html\helper\exception\Message;
+
+/**
+ * Unit tests for the {@see TagInput} class.
+ */
+#[Group('element')]
+final class TagInputTest extends TestCase
+{
+    public function testRenderWithAccesskey(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input accesskey="k">
+            HTML,
+            TagInput::tag()
+                ->accesskey('k')
+                ->render(),
+            "Failed asserting that element renders correctly with 'accesskey' attribute.",
+        );
+    }
+
+    public function testRenderWithAddAriaAttribute(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input aria-label="value">
+            HTML,
+            TagInput::tag()
+                ->addAriaAttribute('label', 'value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'addAriaAttribute()' method.",
+        );
+    }
+
+    public function testRenderWithAddAriaDescribedByString(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input aria-describedby="value">
+            HTML,
+            TagInput::tag()
+                ->addAriaAttribute('describedby', 'value')
+                ->render(),
+            "Failed asserting that an explicit 'aria-describedby' string value is preserved.",
+        );
+    }
+
+    public function testRenderWithAddDataAttribute(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input data-value="value">
+            HTML,
+            TagInput::tag()
+                ->addDataAttribute('value', 'value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'addDataAttribute()' method.",
+        );
+    }
+
+    public function testRenderWithAddDataAttributeUsingEnum(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input data-value="value">
+            HTML,
+            TagInput::tag()
+                ->addDataAttribute(BackedString::VALUE, 'value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'addDataAttribute()' method using enum.",
+        );
+    }
+
+    public function testRenderWithAddEvent(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input onclick="handleClick()">
+            HTML,
+            TagInput::tag()
+                ->addEvent('click', 'handleClick()')
+                ->render(),
+            "Failed asserting that element renders correctly with 'addEvent()' method.",
+        );
+    }
+
+    public function testRenderWithAriaAttributes(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input aria-controls="value" aria-label="value">
+            HTML,
+            TagInput::tag()
+                ->ariaAttributes(
+                    [
+                        'controls' => 'value',
+                        'label' => 'value',
+                    ],
+                )
+                ->render(),
+            "Failed asserting that element renders correctly with 'ariaAttributes()' method.",
+        );
+    }
+
+    public function testRenderWithAttributes(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input class="value">
+            HTML,
+            TagInput::tag()
+                ->attributes(['class' => 'value'])
+                ->render(),
+            "Failed asserting that element renders correctly with 'attributes()' method.",
+        );
+    }
+
+    public function testRenderWithClass(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input class="value">
+            HTML,
+            TagInput::tag()
+                ->class('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'class' attribute.",
+        );
+    }
+
+    public function testRenderWithCustomTemplateWithoutPrefixAndSuffix(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div><input></div>
+            HTML,
+            TagInput::tag()
+                ->template('<div>{tag}</div>')
+                ->render(),
+            'Failed asserting that the custom template replaces the class-level default template.',
+        );
+    }
+
+    public function testRenderWithCustomTokenValues(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            <span class="custom-token">Custom content from token</span>
+            HTML,
+            TagInputWithTokenValues::tag()
+                ->template("{tag}\n{custom}")
+                ->tokenValues(['{custom}' => '<span class="custom-token">Custom content from token</span>'])
+                ->render(),
+            'Failed asserting that element renders correctly with custom token values spread into template.',
+        );
+    }
+
+    public function testRenderWithDataAttributes(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input data-value="test-value">
+            HTML,
+            TagInput::tag()
+                ->dataAttributes(['value' => 'test-value'])
+                ->render(),
+            "Failed asserting that element renders correctly with 'dataAttributes()' method.",
+        );
+    }
+
+    public function testRenderWithDefaultValues(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            HTML,
+            TagInput::tag()->render(),
+            'Failed asserting that element renders correctly with default values.',
+        );
+    }
+
+    public function testRenderWithDir(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input dir="rtl">
+            HTML,
+            TagInput::tag()
+                ->dir('rtl')
+                ->render(),
+            "Failed asserting that element renders correctly with 'dir' attribute.",
+        );
+    }
+
+    public function testRenderWithDirUsingEnum(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input dir="ltr">
+            HTML,
+            TagInput::tag()
+                ->dir(Direction::LTR)
+                ->render(),
+            "Failed asserting that element renders correctly with 'dir' attribute using enum.",
+        );
+    }
+
+    public function testRenderWithDisabled(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input disabled>
+            HTML,
+            TagInput::tag()
+                ->disabled(true)
+                ->render(),
+            "Failed asserting that element renders correctly with 'disabled' attribute.",
+        );
+    }
+
+    public function testRenderWithEvents(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input onchange="handleChange()">
+            HTML,
+            TagInput::tag()
+                ->events(['change' => 'handleChange()'])
+                ->render(),
+            "Failed asserting that element renders correctly with 'events()' method.",
+        );
+    }
+
+    public function testRenderWithForm(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input form="value">
+            HTML,
+            TagInput::tag()
+                ->form('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'form' attribute.",
+        );
+    }
+
+    public function testRenderWithHidden(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input hidden>
+            HTML,
+            TagInput::tag()
+                ->hidden(true)
+                ->render(),
+            "Failed asserting that element renders correctly with 'hidden' attribute.",
+        );
+    }
+
+    public function testRenderWithId(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input id="value">
+            HTML,
+            TagInput::tag()
+                ->id('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'id' attribute.",
+        );
+    }
+
+    public function testRenderWithLang(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input lang="en">
+            HTML,
+            TagInput::tag()
+                ->lang('en')
+                ->render(),
+            "Failed asserting that element renders correctly with 'lang' attribute.",
+        );
+    }
+
+    public function testRenderWithLangUsingEnum(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input lang="en">
+            HTML,
+            TagInput::tag()
+                ->lang(Locale::ENGLISH)
+                ->render(),
+            "Failed asserting that element renders correctly with 'lang' attribute using enum.",
+        );
+    }
+
+    public function testRenderWithName(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input name="value">
+            HTML,
+            TagInput::tag()
+                ->name('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'name' attribute.",
+        );
+    }
+
+    public function testRenderWithPrefixAndSuffix(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <strong>Prefix</strong>
+            <input>
+            <em>Suffix</em>
+            HTML,
+            TagInput::tag()
+                ->prefix('Prefix')
+                ->prefixTag(Inline::STRONG)
+                ->suffix('Suffix')
+                ->suffixTag(Inline::EM)
+                ->render(),
+            "Failed asserting that element renders correctly with both 'prefix()' and 'suffix()' methods.",
+        );
+    }
+
+    public function testRenderWithPrefixSetWithoutPrefixTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            Prefix content
+            <input class="value">
+            HTML,
+            TagInput::tag()
+                ->class('value')
+                ->prefix('Prefix content')
+                ->render(),
+            "Failed asserting that element renders correctly with 'prefix()' method.",
+        );
+    }
+
+    public function testRenderWithPrefixTagUsingBlockTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <div class="prefix-class" id="prefix-id">
+            Prefix content
+            </div>
+            <input>
+            HTML,
+            TagInput::tag()
+                ->prefix('Prefix content')
+                ->prefixAttributes(['id' => 'prefix-id'])
+                ->prefixClass('prefix-class')
+                ->prefixTag(Block::DIV)
+                ->render(),
+            "Failed asserting that element renders correctly with 'prefixTag()' method using a block tag.",
+        );
+    }
+
+    public function testRenderWithPrefixTagWhenPrefixSet(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <strong class="prefix-class" id="prefix-id">Prefix content</strong>
+            <input>
+            HTML,
+            TagInput::tag()
+                ->prefix('Prefix content')
+                ->prefixAttributes(['id' => 'prefix-id'])
+                ->prefixClass('prefix-class')
+                ->prefixTag(Inline::STRONG)
+                ->render(),
+            "Failed asserting that element renders correctly with 'prefixTag()' method.",
+        );
+    }
+
+    public function testRenderWithRole(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input role="button">
+            HTML,
+            TagInput::tag()
+                ->role('button')
+                ->render(),
+            "Failed asserting that element renders correctly with 'role' attribute.",
+        );
+    }
+
+    public function testRenderWithRoleUsingEnum(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input role="button">
+            HTML,
+            TagInput::tag()
+                ->role(Role::BUTTON)
+                ->render(),
+            "Failed asserting that element renders correctly with 'role' attribute using enum.",
+        );
+    }
+
+    public function testRenderWithStyle(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input style='value'>
+            HTML,
+            TagInput::tag()
+                ->style('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'style' attribute.",
+        );
+    }
+
+    public function testRenderWithSuffixSetWithoutSuffixTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input class="value">
+            Suffix content
+            HTML,
+            TagInput::tag()
+                ->class('value')
+                ->suffix('Suffix content')
+                ->render(),
+            "Failed asserting that element renders correctly with 'suffix()' method.",
+        );
+    }
+
+    public function testRenderWithSuffixTagUsingBlockTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            <div class="suffix-class" id="suffix-id">
+            Suffix content
+            </div>
+            HTML,
+            TagInput::tag()
+                ->suffix('Suffix content')
+                ->suffixAttributes(['id' => 'suffix-id'])
+                ->suffixClass('suffix-class')
+                ->suffixTag(Block::DIV)
+                ->render(),
+            "Failed asserting that element renders correctly with 'suffixTag()' method using a block tag.",
+        );
+    }
+
+    public function testRenderWithSuffixTagWhenSuffixSet(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            <strong class="suffix-class" id="suffix-id">Suffix content</strong>
+            HTML,
+            TagInput::tag()
+                ->suffix('Suffix content')
+                ->suffixAttributes(['id' => 'suffix-id'])
+                ->suffixClass('suffix-class')
+                ->suffixTag(Inline::STRONG)
+                ->render(),
+            "Failed asserting that element renders correctly with 'suffixTag()' method.",
+        );
+    }
+
+    public function testRenderWithTemplateFallbackWhenTemplateEmpty(): void
+    {
+        self::assertSame(
+            <<<HTML
+            Prefix content
+            <input>
+            Suffix content
+            HTML,
+            TagInput::tag()
+                ->template('')
+                ->prefix('Prefix content')
+                ->suffix('Suffix content')
+                ->render(),
+            "Failed asserting that element renders correctly when 'template()' is empty.",
+        );
+    }
+
+    public function testRenderWithTitle(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input title="value">
+            HTML,
+            TagInput::tag()
+                ->title('value')
+                ->render(),
+            "Failed asserting that element renders correctly with 'title' attribute.",
+        );
+    }
+
+    public function testRenderWithToString(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            HTML,
+            (string) TagInput::tag()->id(null),
+            "Failed asserting that '__toString()' method renders correctly.",
+        );
+    }
+
+    public function testRenderWithTranslate(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input translate="no">
+            HTML,
+            TagInput::tag()
+                ->translate('no')
+                ->render(),
+            "Failed asserting that element renders correctly with 'translate' attribute.",
+        );
+    }
+
+    public function testRenderWithTranslateUsingEnum(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input translate="yes">
+            HTML,
+            TagInput::tag()
+                ->translate(Translate::YES)
+                ->render(),
+            "Failed asserting that element renders correctly with 'translate' attribute using enum.",
+        );
+    }
+
+    public function testRenderWithType(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input type="text">
+            HTML,
+            TagInput::tag()
+                ->type('text')
+                ->render(),
+            "Failed asserting that element renders correctly with 'type' attribute.",
+        );
+    }
+
+    public function testRenderWithVoidPrefixTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <img src="icon.svg" alt="Icon">
+            <input>
+            HTML,
+            TagInput::tag()
+                ->prefixAttributes(['src' => 'icon.svg', 'alt' => 'Icon'])
+                ->prefixTag(Voids::IMG)
+                ->render(),
+            'Failed asserting that element renders correctly with a void prefix tag.',
+        );
+    }
+
+    public function testRenderWithVoidSuffixTag(): void
+    {
+        self::assertSame(
+            <<<HTML
+            <input>
+            <img src="icon.svg" alt="Icon">
+            HTML,
+            TagInput::tag()
+                ->suffixAttributes(['src' => 'icon.svg', 'alt' => 'Icon'])
+                ->suffixTag(Voids::IMG)
+                ->render(),
+            'Failed asserting that element renders correctly with a void suffix tag.',
+        );
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenFormIsNotAnId(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            AttributeMessage::ATTRIBUTE_INVALID_VALUE->getMessage('my form', 'form', 'text without whitespace'),
+        );
+
+        TagInput::tag()->form('my form');
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenSettingDir(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::VALUE_NOT_IN_LIST->getMessage(
+                'invalid-value',
+                GlobalAttribute::DIR->value,
+                implode("', '", array_map(static fn(BackedEnum $case): string => $case->value, Direction::cases())),
+            ),
+        );
+
+        TagInput::tag()->dir('invalid-value');
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenSettingLang(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("'lang'");
+
+        TagInput::tag()->lang('not a language');
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenSettingRole(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage("'role'");
+
+        TagInput::tag()->role('not/a/role');
+    }
+
+    public function testThrowInvalidArgumentExceptionWhenSettingTranslate(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            Message::VALUE_NOT_IN_LIST->getMessage(
+                'invalid-value',
+                GlobalAttribute::TRANSLATE->value,
+                implode("', '", array_map(static fn(BackedEnum $case): string => $case->value, Translate::cases())),
+            ),
+        );
+
+        TagInput::tag()->translate('invalid-value');
+    }
+}
