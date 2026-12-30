@@ -234,8 +234,8 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
         $defaults = (array) static::tag();
 
         // The array of an object has every property with a value, also the private ones of its parent classes, under
-        // the name "\0Class\0name", or "\0*\0name" when it is protected. Its values are the stored ones, so they are written
-        // back without the hooks of the property.
+        // the name "\0Class\0name", or "\0*\0name" when it is protected. Its values are the stored ones, so they are
+        // written back without the hooks of the property.
         foreach ((array) $this as $key => $value) {
             $path = explode("\0", (string) $key);
             $name = $path[array_key_last($path)];
