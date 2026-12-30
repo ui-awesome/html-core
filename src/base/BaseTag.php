@@ -8,8 +8,6 @@ use ArgumentCountError;
 use InvalidArgumentException;
 use LogicException;
 use Override;
-use ReflectionClass;
-use ReflectionObject;
 use ReflectionProperty;
 use uiawesome\html\core\contracts\RenderableInterface;
 use uiawesome\html\core\event\{HasAfterRun, HasBeforeRun};
@@ -20,8 +18,11 @@ use uiawesome\theme\{Theme, ThemeableInterface};
 use UnitEnum;
 
 use function array_diff_key;
+use function array_key_exists;
+use function array_key_last;
+use function class_exists;
+use function explode;
 use function func_num_args;
-use function get_parent_class;
 use function is_array;
 use function str_ends_with;
 
@@ -230,32 +231,24 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
      */
     private function keepSettings(self $configured): void
     {
-        $defaults = static::tag();
+        $defaults = (array) static::tag();
 
-        $properties = new ReflectionObject($this)->getProperties();
+        // The array of an object has every property with a value, also the private ones of its parent classes, under
+        // the name "\0Class\0name", or "\0*\0name" when it is protected.
+        foreach ((array) $this as $key => $value) {
+            $path = explode("\0", (string) $key);
+            $name = $path[array_key_last($path)];
 
-        // The properties of an object leave out the private ones of its parent classes.
-        for ($parent = get_parent_class($this); $parent !== false; $parent = get_parent_class($parent)) {
-            $properties = [
-                ...$properties,
-                ...new ReflectionClass($parent)->getProperties(ReflectionProperty::IS_PRIVATE),
-            ];
-        }
-
-        foreach ($properties as $property) {
-            if ($property->name === 'content' || $property->isInitialized($this) === false) {
+            if ($name === 'content' || (array_key_exists($key, $defaults) && $value === $defaults[$key])) {
                 continue;
             }
 
-            $value = $property->getValue($this);
-
-            if ($property->isInitialized($defaults) && $value === $property->getValue($defaults)) {
-                continue;
-            }
+            $class = $path[1] ?? '';
+            $property = new ReflectionProperty(class_exists($class) ? $class : $this, $name);
 
             if (is_array($value) === false) {
                 $property->setValue($configured, $value);
-            } elseif (str_ends_with($property->name, 'Attributes')) {
+            } elseif (str_ends_with($name, 'Attributes')) {
                 $property->setValue($configured, Attributes::merge((array) $property->getValue($configured), $value));
             }
         }
