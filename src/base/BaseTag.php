@@ -234,7 +234,8 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
         $defaults = (array) static::tag();
 
         // The array of an object has every property with a value, also the private ones of its parent classes, under
-        // the name "\0Class\0name", or "\0*\0name" when it is protected.
+        // the name "\0Class\0name", or "\0*\0name" when it is protected. Its values are the stored ones, so they are written
+        // back without the hooks of the property.
         foreach ((array) $this as $key => $value) {
             $path = explode("\0", (string) $key);
             $name = $path[array_key_last($path)];
@@ -247,9 +248,12 @@ abstract class BaseTag implements RenderableInterface, ThemeableInterface
             $property = new ReflectionProperty(class_exists($class) ? $class : $this, $name);
 
             if (is_array($value) === false) {
-                $property->setValue($configured, $value);
+                $property->setRawValue($configured, $value);
             } elseif (str_ends_with($name, 'Attributes')) {
-                $property->setValue($configured, Attributes::merge((array) $property->getValue($configured), $value));
+                $property->setRawValue(
+                    $configured,
+                    Attributes::merge((array) $property->getRawValue($configured), $value),
+                );
             }
         }
     }

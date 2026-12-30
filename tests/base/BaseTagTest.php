@@ -24,6 +24,7 @@ use uiawesome\html\core\tests\support\stub\{
     TagBlockWithDefaults,
     TagInline,
     TagInput,
+    TagWithHookedSetting,
     TagWithInheritedSetting,
     TagWithLateSetting,
 };
@@ -295,6 +296,30 @@ final class BaseTagTest extends TestCase
             '<span class="dropdown"></span>own',
             $tag->note('own')->render(),
             'Setting kept by a parent class must win over the recipe.',
+        );
+    }
+
+    public function testThemeRecipeGivesWayToSettingWithHooks(): void
+    {
+        $theme = Theme::compose()->with(
+            Part::DROPDOWN,
+            new Recipe(
+                TagWithHookedSetting::class,
+                'dropdown',
+                static fn(TagWithHookedSetting $tag): TagWithHookedSetting => $tag->width(3),
+            ),
+        );
+        $tag = TagWithHookedSetting::tag()->theme($theme, Part::DROPDOWN);
+
+        self::assertSame(
+            '<span class="dropdown"></span>3',
+            $tag->render(),
+            'Recipe must fill the setting that the caller did not make.',
+        );
+        self::assertSame(
+            '<span class="dropdown"></span>2',
+            $tag->width(2)->render(),
+            'Stored value must not go through the hook again.',
         );
     }
 
