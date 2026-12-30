@@ -263,7 +263,7 @@ final class BlockWhitespaceTest extends TestCase
                 ->content(
                     TagBlock::tag()
                         ->content($pre->title('A & B')
-                        ->content(new Markup("\r<span>alpha</span>\r\r")))
+                        ->content(new Markup("\r<span>alpha</span>\r\r"))),
                 )
                 ->render(),
             'Enclosing blocks must retain raw markup, attributes and the protective LF before CR.',

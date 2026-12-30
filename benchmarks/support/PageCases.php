@@ -645,7 +645,7 @@ final class PageCases
                     A::tag()
                         ->href($href)
                         ->class($active ? 'nav-link active' : 'nav-link')
-                        ->content($label)
+                        ->content($label),
                 )
                 ->render();
         }

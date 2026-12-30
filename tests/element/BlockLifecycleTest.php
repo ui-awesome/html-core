@@ -31,7 +31,7 @@ final class BlockLifecycleTest extends TestCase
             static function () use ($tag): void {
                 $tag->begin();
                 Fiber::suspend();
-            }
+            },
         );
 
         $fiber->start();
@@ -312,7 +312,7 @@ final class BlockLifecycleTest extends TestCase
                 Fiber::suspend($opening);
 
                 return "{$direct}{$opening}fiber" . TagBlock::end();
-            }
+            },
         );
 
         $fiberOpening = $fiber->start();
@@ -475,7 +475,7 @@ final class BlockLifecycleTest extends TestCase
             </div>
             HTML,
             $result,
-            'Each begin operation should close in order.'
+            'Each begin operation should close in order.',
         );
         self::assertSame(
             <<<HTML
@@ -484,7 +484,7 @@ final class BlockLifecycleTest extends TestCase
             </div>
             HTML,
             $tag->render(),
-            'Builder content should remain reusable.'
+            'Builder content should remain reusable.',
         );
         self::assertSame(
             <<<HTML
@@ -544,7 +544,7 @@ final class BlockLifecycleTest extends TestCase
             </div>
             HTML,
             $tag->render(),
-            'Original builder state should remain unchanged.'
+            'Original builder state should remain unchanged.',
         );
     }
 
@@ -697,7 +697,7 @@ final class BlockLifecycleTest extends TestCase
             </div>
             HTML,
             $tag->render(),
-            'Builder content should remain unchanged.'
+            'Builder content should remain unchanged.',
         );
     }
 }
